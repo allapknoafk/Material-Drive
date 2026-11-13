@@ -1,0 +1,130 @@
+package app.materialdrive.core.media
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import android.media.session.MediaController as PlatformController
+
+interface MediaController {
+    val state: StateFlow<MediaState>
+    fun play()
+    fun pause()
+    fun next()
+    fun previous()
+}
+
+fun hasNotificationAccess(context: Context): Boolean =
+    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+fun openNotificationAccessSettings(context: Context) {
+    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
+/** Controls whichever music app has the top active media session. Call [start] when visible, [stop] when not. */
+class SessionMediaController(context: Context) : MediaController {
+    private val appContext = context.applicationContext
+    private val manager = appContext.getSystemService(MediaSessionManager::class.java)
+    private val component = ComponentName(appContext, MediaListenerService::class.java)
+
+    private val _state = MutableStateFlow(mapPlayback(null, null, false, 0, 0, hasAccess = false))
+    override val state: StateFlow<MediaState> = _state.asStateFlow()
+
+    private var scope: CoroutineScope? = null
+    private var active: PlatformController? = null
+
+    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
+        attach(sessions?.firstOrNull())
+    }
+
+    private val callback = object : PlatformController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
+        override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
+        override fun onSessionDestroyed() = attach(null)
+    }
+
+    fun start() {
+        stop()
+        if (!hasNotificationAccess(appContext)) {
+            _state.value = mapPlayback(null, null, false, 0, 0, hasAccess = false)
+            return
+        }
+        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = newScope
+        try {
+            manager.addOnActiveSessionsChangedListener(sessionsListener, component)
+            attach(manager.getActiveSessions(component).firstOrNull())
+        } catch (e: SecurityException) {
+            _state.value = mapPlayback(null, null, false, 0, 0, hasAccess = false)
+            return
+        }
+        newScope.launch {
+            while (true) {
+                delay(1000)
+                if (_state.value.isPlaying) publish()
+            }
+        }
+    }
+
+    fun stop() {
+        scope?.cancel()
+        scope = null
+        runCatching { manager.removeOnActiveSessionsChangedListener(sessionsListener) }
+        active?.unregisterCallback(callback)
+        active = null
+    }
+
+    private fun attach(controller: PlatformController?) {
+        active?.unregisterCallback(callback)
+        active = controller
+        controller?.registerCallback(callback)
+        publish()
+    }
+
+    private fun publish() {
+        val c = active
+        if (c == null) {
+            _state.value = mapPlayback(null, null, false, 0, 0, hasAccess = true)
+            return
+        }
+        val meta = c.metadata
+        val ps = c.playbackState
+        val playing = ps?.state == PlaybackState.STATE_PLAYING
+        var position = ps?.position ?: 0L
+        if (position < 0) position = 0
+        if (playing && ps != null) {
+            position += ((SystemClock.elapsedRealtime() - ps.lastPositionUpdateTime) * ps.playbackSpeed).toLong()
+        }
+        _state.value = mapPlayback(
+            title = meta?.getString(MediaMetadata.METADATA_KEY_TITLE),
+            artist = meta?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: meta?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST),
+            playing = playing,
+            positionMs = position,
+            durationMs = meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L,
+            hasAccess = true,
+            art = meta?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: meta?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+        )
+    }
+
+    override fun play() { active?.transportControls?.play() }
+    override fun pause() { active?.transportControls?.pause() }
+    override fun next() { active?.transportControls?.skipToNext() }
+    override fun previous() { active?.transportControls?.skipToPrevious() }
+}

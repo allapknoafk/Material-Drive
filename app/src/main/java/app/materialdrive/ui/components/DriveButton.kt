@@ -1,0 +1,116 @@
+package app.materialdrive.ui.components
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.materialdrive.ui.theme.DriveMotion
+import app.materialdrive.ui.theme.MaterialDriveTheme
+
+enum class DriveButtonStyle { Filled, Tonal, Outlined }
+
+private val PressedCorner = 16.dp
+
+/**
+ * Every button in the app. Fully rounded at rest; on press the corners spring toward a squarer shape
+ * and the button squeezes (mostly in height) then bounces up and down as it springs back. Pass [width] for a fixed
+ * size such as the icon-only media controls; icon-only buttons need a [contentDescription].
+ */
+@Composable
+fun DriveButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    icon: ImageVector? = null,
+    contentDescription: String? = null,
+    style: DriveButtonStyle = DriveButtonStyle.Filled,
+    height: Dp = 56.dp,
+    width: Dp? = null,
+    enabled: Boolean = true,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by rememberPressedHold(interaction)
+    val corner by animateDpAsState(
+        targetValue = if (pressed) PressedCorner else height / 2,
+        animationSpec = DriveMotion.fastSpatial(),
+        label = "corner",
+    )
+    val haptics = LocalHaptics.current
+    // Haptics follow the press and release events, so a very quick tap still ticks and clicks.
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect { event ->
+            when (event) {
+                is PressInteraction.Press -> haptics.tick()
+                is PressInteraction.Release -> haptics.click()
+                else -> Unit
+            }
+        }
+    }
+    val shape = RoundedCornerShape(corner)
+    val sized = modifier
+        .then(if (width != null) Modifier.size(width, height) else Modifier.height(height))
+        .jiggle(interaction)
+        .knobFocus(height / 2)
+    val padding = if (label == null) PaddingValues(0.dp) else PaddingValues(horizontal = 24.dp)
+    val iconSize = if (height >= 80.dp) 40.dp else 24.dp
+
+    val content: @Composable RowScope.() -> Unit = {
+        if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
+        if (icon != null && label != null) Spacer(Modifier.width(8.dp))
+        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+
+    when (style) {
+        DriveButtonStyle.Filled -> Button(
+            onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
+            contentPadding = padding, interactionSource = interaction, content = content,
+        )
+        DriveButtonStyle.Tonal -> FilledTonalButton(
+            onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
+            contentPadding = padding, interactionSource = interaction, content = content,
+        )
+        DriveButtonStyle.Outlined -> OutlinedButton(
+            onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
+            contentPadding = padding, interactionSource = interaction, content = content,
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360)
+@Composable
+private fun DriveButtonPreview() {
+    MaterialDriveTheme(dark = true) {
+        androidx.compose.foundation.layout.Column(
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+            modifier = Modifier.then(Modifier),
+        ) {
+            DriveButton(onClick = {}, label = "Material Drive", icon = Icons.Rounded.Fullscreen)
+            DriveButton(onClick = {}, label = "drive in style", icon = Icons.Rounded.Add, style = DriveButtonStyle.Tonal)
+            DriveButton(onClick = {}, label = "Compact", style = DriveButtonStyle.Outlined, height = 48.dp)
+        }
+    }
+}

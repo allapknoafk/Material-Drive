@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon colours (see core/icon/AppIcon.kt): Lavender default, then one per colourway. -->
+<resources>
+    <color name="ic_bg_lavender">#8F6BEA</color>
+    <color name="ic_disc_lavender">#7D58DE</color>
+    <color name="ic_bg_mono">#3B3C42</color>
+    <color name="ic_disc_mono">#303136</color>
+    <color name="ic_bg_ocean">#4C7FE6</color>
+    <color name="ic_disc_ocean">#3F6FD3</color>
+    <color name="ic_bg_forest">#2F9C6A</color>
+    <color name="ic_disc_forest">#27895C</color>
+    <color name="ic_bg_sunset">#EE7B45</color>
+    <color name="ic_disc_sunset">#DC6A35</color>
+    <color name="ic_bg_rose">#E05C93</color>
+    <color name="ic_disc_rose">#CC4B81</color>
+</resources>

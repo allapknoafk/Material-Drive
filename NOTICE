@@ -1,0 +1,28 @@
+Material Drive
+Copyright 2026 allapknoafk
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or depends on the following third-party software and
+data. Each remains under its own licence.
+
+Software (linked into the app)
+  AndroidX, Jetpack Compose and Material 3 (Google)         Apache License 2.0
+  Kotlin, kotlinx.coroutines, kotlinx.serialization         Apache License 2.0
+  OkHttp (Square)                                           Apache License 2.0
+  MapLibre Native for Android                               BSD 2-Clause (with Apache 2.0 components)
+  material-kolor and its Material Color Utilities port      MIT License
+
+Data and services (used at run time, not bundled)
+  Map data: (c) OpenStreetMap contributors, under the Open Database
+    Licence (ODbL). https://www.openstreetmap.org/copyright
+  Vector map tiles: OpenFreeMap, using the OpenMapTiles schema
+    (c) OpenMapTiles. https://openfreemap.org
+  Search: Nominatim, run by the OpenStreetMap Foundation, used within its
+    usage policy.
+  Routing: openrouteservice (HeiGIT), used with a free API key entered in the app.
+
+Build tooling (not distributed with the app)
+  An unofficial arm64 build of the Android SDK's aapt2 is used to build on
+  aarch64 machines. It is downloaded and checksum-checked locally and is not
+  part of this repository.

@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "segments": [
+          {
+            "distance": 700.0,
+            "duration": 70.0,
+            "steps": [
+              {"distance": 300.0, "duration": 30.0, "type": 11, "instruction": "Head north on Main Street", "name": "Main Street", "way_points": [0, 3]},
+              {"distance": 400.0, "duration": 40.0, "type": 1, "instruction": "Turn right onto Oak Avenue", "name": "Oak Avenue", "way_points": [3, 6]},
+              {"distance": 0.0, "duration": 0.0, "type": 10, "instruction": "Arrive at your destination, on the right", "name": "-", "way_points": [6, 6]}
+            ]
+          }
+        ],
+        "way_points": [0, 6],
+        "summary": {"distance": 700.0, "duration": 70.0}
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-89.6500, 39.7800], [-89.6500, 39.7810], [-89.6500, 39.7820], [-89.6500, 39.7830],
+          [-89.6490, 39.7830], [-89.6480, 39.7830], [-89.6470, 39.7830]
+        ]
+      }
+    }
+  ],
+  "bbox": [-89.65, 39.78, -89.647, 39.783],
+  "metadata": {"service": "routing"}
+}
