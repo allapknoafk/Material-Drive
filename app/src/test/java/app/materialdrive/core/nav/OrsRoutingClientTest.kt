@@ -19,11 +19,27 @@ class OrsRoutingClientTest {
     private fun client(
         key: String = "KEY",
         calls: MutableList<Request> = mutableListOf(),
+        base: String = "https://api.openrouteservice.org",
         handler: (Request) -> okhttp3.Response,
     ) = OrsRoutingClient(
         http = fakeHttp { req -> calls += req; handler(req) },
         keyProvider = { key },
+        baseUrl = { base },
     )
+
+    @Test
+    fun a_custom_server_works_without_a_key_and_sends_no_auth_header() = runTest {
+        val calls = mutableListOf<Request>()
+        val result = client(key = "", calls = calls, base = "https://ors.example.org/ors") {
+            it.respond(200, readResource("ors_route_ok.json"))
+        }.route(from, to)
+
+        assertTrue(result is RouteResult.Ok)
+        val req = calls.single()
+        assertEquals("ors.example.org", req.url.host)
+        assertEquals("/ors/v2/directions/driving-car/geojson", req.url.encodedPath)
+        assertEquals(null, req.header("Authorization"))
+    }
 
     @Test
     fun parses_points_and_maneuvers() = runTest {

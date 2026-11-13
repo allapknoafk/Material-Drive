@@ -59,6 +59,11 @@ data class Settings(
     val demo: Boolean = false,
     /** Map (default) or a progress view on the left of the compact Drive layout. */
     val driveView: DriveView = DriveView.MAP,
+    /** Custom server addresses; blank uses the built-in server (see [Servers]). */
+    val routingServer: String = "",
+    val searchServer: String = "",
+    val mapStyleLight: String = "",
+    val mapStyleDark: String = "",
 )
 
 interface SettingsStore {
@@ -79,6 +84,10 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
     private val keySpeedAlert = intPreferencesKey("speed_alert")
     private val keyDemo = booleanPreferencesKey("demo")
     private val keyDriveView = stringPreferencesKey("drive_view")
+    private val keyRoutingServer = stringPreferencesKey("routing_server")
+    private val keySearchServer = stringPreferencesKey("search_server")
+    private val keyMapStyleLight = stringPreferencesKey("map_style_light")
+    private val keyMapStyleDark = stringPreferencesKey("map_style_dark")
 
     override val settings: Flow<Settings> = dataStore.data.map { p ->
         val d = Settings()
@@ -95,11 +104,23 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
             speedAlert = p[keySpeedAlert] ?: d.speedAlert,
             demo = p[keyDemo] ?: d.demo,
             driveView = p[keyDriveView]?.let { runCatching { DriveView.valueOf(it) }.getOrNull() } ?: d.driveView,
+            routingServer = p[keyRoutingServer] ?: d.routingServer,
+            searchServer = p[keySearchServer] ?: d.searchServer,
+            mapStyleLight = p[keyMapStyleLight] ?: d.mapStyleLight,
+            mapStyleDark = p[keyMapStyleDark] ?: d.mapStyleDark,
         )
     }
 
     override suspend fun update(transform: (Settings) -> Settings) {
-        val next = transform(settings.first()).let { it.copy(orsKey = it.orsKey.trim()) }
+        val next = transform(settings.first()).let {
+            it.copy(
+                orsKey = it.orsKey.trim(),
+                routingServer = it.routingServer.trim(),
+                searchServer = it.searchServer.trim(),
+                mapStyleLight = it.mapStyleLight.trim(),
+                mapStyleDark = it.mapStyleDark.trim(),
+            )
+        }
         dataStore.edit { p ->
             p[keyOrs] = next.orsKey
             p[keyUnits] = next.units.name
@@ -113,6 +134,10 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
             p[keySpeedAlert] = next.speedAlert
             p[keyDemo] = next.demo
             p[keyDriveView] = next.driveView.name
+            p[keyRoutingServer] = next.routingServer
+            p[keySearchServer] = next.searchServer
+            p[keyMapStyleLight] = next.mapStyleLight
+            p[keyMapStyleDark] = next.mapStyleDark
         }
     }
 }

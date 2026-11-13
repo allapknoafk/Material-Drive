@@ -1,0 +1,1 @@
+You can now use your own directions, search and map servers. Set them in Settings under Servers, or leave them blank to use the built-in ones.

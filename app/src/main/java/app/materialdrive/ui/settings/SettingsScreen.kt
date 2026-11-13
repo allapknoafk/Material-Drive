@@ -51,6 +51,9 @@ import app.materialdrive.ui.drive.speedAlertChoices
 import app.materialdrive.core.units.speedLabel
 import app.materialdrive.ui.theme.systemAccentHue
 import app.materialdrive.core.settings.MapApp
+import app.materialdrive.core.settings.Servers
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import app.materialdrive.core.settings.Settings
 import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.ui.components.DriveButton
@@ -96,7 +99,12 @@ fun SettingsScreen(
                     value = keyText,
                     onValueChange = { keyText = it; onChange { s -> s.copy(orsKey = it) } },
                     label = { Text("openrouteservice key") },
-                    supportingText = { Text("Free key from openrouteservice.org. Directions need it.") },
+                    supportingText = {
+                        Text(
+                            if (Servers.customRouting(settings)) "Leave blank if your own server has no key."
+                            else "Free key from openrouteservice.org. Directions need it.",
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -229,6 +237,27 @@ fun SettingsScreen(
                 ToggleRow("Demo drive", settings.demo) { v -> onChange { it.copy(demo = v) } }
             }
 
+            Section("Servers") {
+                Text(
+                    "Leave these blank to use the built-in servers: openrouteservice for directions, " +
+                        "OpenStreetMap's Nominatim for search and OpenFreeMap for the map. " +
+                        "To use your own, enter its full https:// address.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ServerField("Directions server (openrouteservice)", settings.routingServer, Servers.ROUTING) { v ->
+                    onChange { it.copy(routingServer = v) }
+                }
+                ServerField("Search server (Nominatim)", settings.searchServer, Servers.SEARCH) { v ->
+                    onChange { it.copy(searchServer = v) }
+                }
+                ServerField("Map style (light)", settings.mapStyleLight, Servers.MAP_STYLE_LIGHT) { v ->
+                    onChange { it.copy(mapStyleLight = v) }
+                }
+                ServerField("Map style (dark)", settings.mapStyleDark, Servers.MAP_STYLE_DARK, blankHint = "Blank uses the light style if you set one.") { v ->
+                    onChange { it.copy(mapStyleDark = v) }
+                }
+            }
+
             Section("Music") {
                 if (hasMusicAccess) {
                     Text("Music controls are on.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -250,6 +279,33 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         content()
     }
+}
+
+/** A server address field. Keeps its own text so trimming on save never fights the cursor. */
+@Composable
+private fun ServerField(label: String, value: String, default: String, blankHint: String? = null, onSave: (String) -> Unit) {
+    var text by remember { mutableStateOf(value) }
+    val valid = Servers.isValid(text)
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it; onSave(it) },
+        label = { Text(label) },
+        placeholder = { Text(default) },
+        supportingText = {
+            Text(
+                when {
+                    !valid -> "Needs a full https:// address. The built-in server is used until then."
+                    text.isBlank() && blankHint != null -> blankHint
+                    text.isBlank() -> "Using the built-in server."
+                    else -> "Using your server."
+                },
+            )
+        },
+        isError = !valid,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

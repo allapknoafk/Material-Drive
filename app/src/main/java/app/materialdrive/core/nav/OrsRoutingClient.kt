@@ -1,5 +1,6 @@
 package app.materialdrive.core.nav
 
+import app.materialdrive.core.settings.Servers
 import java.io.IOException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,20 +26,26 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class OrsRoutingClient(
     private val http: OkHttpClient,
     private val keyProvider: () -> String,
-    private val baseUrl: String = "https://api.openrouteservice.org",
+    private val baseUrl: () -> String = { Servers.ROUTING },
 ) : RoutingClient {
 
     override suspend fun route(from: LatLon, to: LatLon): RouteResult {
         val key = keyProvider().trim()
-        if (key.isEmpty()) return RouteResult.Failure(RouteFailure.NO_KEY)
+        val base = baseUrl()
+        // The public server needs a key; a self-hosted one usually has none.
+        if (key.isEmpty() && base == Servers.ROUTING) return RouteResult.Failure(RouteFailure.NO_KEY)
 
         val body = """{"coordinates":[[${from.lon},${from.lat}],[${to.lon},${to.lat}]],"instructions":true,"units":"m"}"""
-        val request = Request.Builder()
-            .url("$baseUrl/v2/directions/driving-car/geojson")
-            .header("Authorization", key)
-            .header("Accept", "application/geo+json, application/json")
-            .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .build()
+        val request = try {
+            Request.Builder()
+                .url("$base/v2/directions/driving-car/geojson")
+                .apply { if (key.isNotEmpty()) header("Authorization", key) }
+                .header("Accept", "application/geo+json, application/json")
+                .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+        } catch (e: IllegalArgumentException) {
+            return RouteResult.Failure(RouteFailure.OTHER)
+        }
 
         return try {
             http.newCall(request).await().use { response ->

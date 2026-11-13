@@ -1,5 +1,6 @@
 package app.materialdrive.core.nav
 
+import app.materialdrive.core.settings.Servers
 import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -7,20 +8,21 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Public Nominatim search. Follows the OSM usage policy: at most one request per second, a User-Agent
- * that identifies the app, results cached, search only on submit (no autocomplete).
+ * Nominatim search, on the public OSM server unless a custom one is set. Follows the OSM usage policy:
+ * at most one request per second, a User-Agent that identifies the app, results cached, search only on
+ * submit (no autocomplete).
  */
 class NominatimGeocoder(
     private val http: OkHttpClient,
     private val userAgent: String,
     private val clock: () -> Long = System::currentTimeMillis,
     private val pause: suspend (Long) -> Unit = { delay(it) },
-    private val baseUrl: String = "https://nominatim.openstreetmap.org",
+    private val baseUrl: () -> String = { Servers.SEARCH },
     private val limit: Int = 5,
 ) : Geocoder {
 
@@ -31,8 +33,10 @@ class NominatimGeocoder(
     }
 
     override suspend fun search(query: String): SearchResult {
-        val key = query.trim().lowercase()
-        if (key.isEmpty()) return SearchResult.Ok(emptyList())
+        val text = query.trim().lowercase()
+        if (text.isEmpty()) return SearchResult.Ok(emptyList())
+        val base = baseUrl()
+        val key = "$base|$text"
 
         return mutex.withLock {
             cache[key]?.let { return@withLock SearchResult.Ok(it) }
@@ -43,12 +47,13 @@ class NominatimGeocoder(
             }
             lastRequestAt = clock()
 
-            val url = baseUrl.toHttpUrl().newBuilder()
-                .addPathSegment("search")
-                .addQueryParameter("q", query.trim())
-                .addQueryParameter("format", "jsonv2")
-                .addQueryParameter("limit", limit.toString())
-                .build()
+            val url = base.toHttpUrlOrNull()?.newBuilder()
+                ?.addPathSegment("search")
+                ?.addQueryParameter("q", query.trim())
+                ?.addQueryParameter("format", "jsonv2")
+                ?.addQueryParameter("limit", limit.toString())
+                ?.build()
+                ?: return@withLock SearchResult.Failure(RouteFailure.OTHER)
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
 
             try {

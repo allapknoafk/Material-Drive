@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -28,6 +29,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Route
+import app.materialdrive.core.settings.Servers
 import app.materialdrive.ui.theme.routeLineColor
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -48,9 +50,10 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-/** OpenFreeMap vector styles (no key). Dark is used when the app theme is dark. */
-const val MAP_STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty"
-const val MAP_STYLE_DARK = "https://tiles.openfreemap.org/styles/dark"
+/** Map style URLs for the light and dark themes. Provided from Settings in AppRoot. */
+data class MapStyles(val light: String = Servers.MAP_STYLE_LIGHT, val dark: String = Servers.MAP_STYLE_DARK)
+
+val LocalMapStyles = staticCompositionLocalOf { MapStyles() }
 
 const val MAP_ATTRIBUTION = "© OpenStreetMap contributors · © OpenMapTiles"
 
@@ -82,6 +85,8 @@ fun MapSurface(
     val carColor = colors.primary.toArgb()
     val carRing = colors.onPrimary.toArgb()
     val buildingColor = colors.surfaceContainerHighest.toArgb()
+    val styles = LocalMapStyles.current
+    val styleUrl = if (dark) styles.dark else styles.light
 
     val mapView = remember {
         MapLibre.getInstance(context)
@@ -123,12 +128,12 @@ fun MapSurface(
         onDispose { }
     }
 
-    LaunchedEffect(map, dark, routeColor, carColor, carRing, buildingColor) {
+    LaunchedEffect(map, styleUrl, routeColor, carColor, carRing, buildingColor) {
         val m = map ?: return@LaunchedEffect
         styleReady = false
         m.uiSettings.isAttributionEnabled = false // shown as visible text below instead of an info button
         m.uiSettings.isLogoEnabled = false
-        m.setStyle(Style.Builder().fromUri(if (dark) MAP_STYLE_DARK else MAP_STYLE_LIGHT)) { style ->
+        m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             style.addSource(GeoJsonSource(ROUTE_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             style.addLayer(
                 LineLayer(ROUTE_LAYER, ROUTE_SOURCE).withProperties(

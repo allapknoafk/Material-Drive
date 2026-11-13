@@ -88,4 +88,24 @@ class NominatimGeocoderTest {
         fail = false
         assertTrue(g.search("x") is SearchResult.Ok)
     }
+
+    @Test
+    fun a_custom_server_is_used_and_cached_separately() = runTest {
+        val calls = mutableListOf<Request>()
+        var base = "https://nominatim.openstreetmap.org"
+        val g = NominatimGeocoder(
+            http = fakeHttp { req -> calls += req; req.respond(200, readResource("nominatim_ok.json")) },
+            userAgent = "MaterialDrive/0.1.0",
+            clock = { currentTime },
+            pause = { delay(it) },
+            baseUrl = { base },
+        )
+        g.search("main street")
+        base = "https://geo.example.org/nominatim"
+        g.search("main street")
+
+        assertEquals(2, calls.size)
+        assertEquals("geo.example.org", calls[1].url.host)
+        assertEquals("/nominatim/search", calls[1].url.encodedPath)
+    }
 }

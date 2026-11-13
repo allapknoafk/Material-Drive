@@ -93,4 +93,21 @@ class SettingsStoreTest {
         assertEquals("key-with-spaces", store.settings.first().orsKey)
         scope.coroutineContext[Job]!!.cancel()
     }
+
+    @Test
+    fun server_addresses_are_saved_trimmed() = runTest {
+        val scopeA = CoroutineScope(Job())
+        store(scopeA, "servers.preferences_pb").update {
+            it.copy(routingServer = " https://ors.example.org ", searchServer = "https://geo.example.org\n", mapStyleLight = "https://t.example.org/s.json", mapStyleDark = "")
+        }
+        scopeA.coroutineContext[Job]!!.cancelAndJoin()
+
+        val scopeB = CoroutineScope(Job())
+        val s = store(scopeB, "servers.preferences_pb").settings.first()
+        assertEquals("https://ors.example.org", s.routingServer)
+        assertEquals("https://geo.example.org", s.searchServer)
+        assertEquals("https://t.example.org/s.json", s.mapStyleLight)
+        assertEquals("", s.mapStyleDark)
+        scopeB.coroutineContext[Job]!!.cancel()
+    }
 }

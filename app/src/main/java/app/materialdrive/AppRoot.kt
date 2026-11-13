@@ -35,6 +35,9 @@ import app.materialdrive.core.demo.DemoDrive
 import app.materialdrive.core.handoff.handoffIntent
 import app.materialdrive.core.media.openNotificationAccessSettings
 import app.materialdrive.core.nav.Place
+import app.materialdrive.core.map.LocalMapStyles
+import app.materialdrive.core.map.MapStyles
+import app.materialdrive.core.settings.Servers
 import app.materialdrive.core.settings.Settings
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.DriveScreen
@@ -139,7 +142,11 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     haptics.enabled = settings.haptics
 
     MaterialDriveTheme(dark = settings.dark, colorway = settings.colorway, amoled = settings.amoled) {
-        CompositionLocalProvider(LocalHaptics provides haptics, LocalAnimated provides settings.animated) {
+        CompositionLocalProvider(
+            LocalHaptics provides haptics,
+            LocalAnimated provides settings.animated,
+            LocalMapStyles provides MapStyles(Servers.mapStyleLight(settings), Servers.mapStyleDark(settings)),
+        ) {
         RippleBox(key = screen, animated = settings.animated, modifier = Modifier.fillMaxSize(), plays = ::shouldRippleScreen, solid = ::shouldStaySolid) {
         when (screen) {
             Screen.HOME -> {
