@@ -43,6 +43,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // Phones and car boxes are ARM; x86 is only emulators and Chromebooks.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            // Reproducible builds: no git commit stamped into the APK.
+            vcsInfo { include = false }
             if (signingValue("storeFile", "MD_STORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }

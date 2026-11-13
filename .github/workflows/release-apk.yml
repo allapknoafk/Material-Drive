@@ -1,0 +1,58 @@
+# Builds the unsigned release APK on x86 Linux, twice, and checks both builds match.
+# The APK is signed afterwards on the maintainer's machine; no signing key is used here.
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Build 1
+        run: |
+          ./gradlew --no-daemon :app:assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/build1.apk
+
+      - name: Build 2 (from clean)
+        run: |
+          ./gradlew --no-daemon clean
+          ./gradlew --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release-unsigned.apk out/build2.apk
+
+      - name: Check both builds are identical
+        run: |
+          sha256sum out/build1.apk out/build2.apk
+          cmp out/build1.apk out/build2.apk
+          name="material-drive-${GITHUB_REF_NAME}-unsigned.apk"
+          mv out/build1.apk "out/$name"
+          rm out/build2.apk
+          (cd out && sha256sum "$name" > "$name.sha256")
+          cat "out/$name.sha256"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: material-drive-${{ github.ref_name }}-unsigned
+          path: out/
+          if-no-files-found: error
