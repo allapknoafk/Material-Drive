@@ -3,7 +3,7 @@ package app.materialdrive.core.demo
 /**
  * A real stretch of California Highway 1 (Cabrillo Highway) in Big Sur, from Garrapata State Park south to the
  * Bixby Creek Bridge, for the Demo drive. Route geometry and the final turn come from OpenStreetMap data
- * (c) OpenStreetMap contributors, under the Open Database Licence.
+ * (c) OpenStreetMap contributors, under the Open Database License.
  *
  * Latitude and longitude pairs, in driving order.
  */

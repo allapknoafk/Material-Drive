@@ -43,7 +43,7 @@ object DemoDrive {
     /** Seconds (from the start) with no GPS fix: long enough for the "GPS lost" notice. */
     val dropout: IntRange = 110..121
 
-    /** Metres along the route at each metre-marker of the polyline. */
+    /** Meters along the route at each meter-marker of the polyline. */
     private val along: DoubleArray = DoubleArray(points.size).also { a ->
         for (i in 1 until points.size) {
             a[i] = a[i - 1] + haversineMeters(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon)
@@ -59,7 +59,7 @@ object DemoDrive {
         else -> 50.0
     }
 
-    /** Distance travelled and speed (mph) at every second of the trip, until the car has stopped at the end. */
+    /** Distance traveled and speed (mph) at every second of the trip, until the car has stopped at the end. */
     private val distanceAt = ArrayList<Double>()
     private val mphAt = ArrayList<Double>()
 
@@ -88,12 +88,12 @@ object DemoDrive {
 
     fun speedMphAt(second: Int): Double = mphAt.getOrElse(second.coerceAtLeast(0)) { 0.0 }
 
-    private fun metresAt(second: Int): Double = distanceAt.getOrElse(second.coerceAtLeast(0)) { length }
+    private fun metersAt(second: Int): Double = distanceAt.getOrElse(second.coerceAtLeast(0)) { length }
 
     /** The fix for [second] of the trip, or null while the GPS is dropped. [startMs] is the clock time of second 0. */
     fun fixAt(second: Int, startMs: Long): LocationFix? {
         if (second in dropout) return null
-        val d = metresAt(second).coerceIn(0.0, length)
+        val d = metersAt(second).coerceIn(0.0, length)
         var i = along.indexOfFirst { it >= d }.coerceAtLeast(1)
         if (i >= points.size) i = points.lastIndex
         val a = points[i - 1]

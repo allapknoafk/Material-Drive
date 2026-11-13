@@ -391,7 +391,7 @@ private fun CompactPanel(
     val paneShape = RoundedCornerShape(if (compact) 16.dp else 24.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music = false))) {
         if (driveView == DriveView.PROGRESS) {
-            // Progress instead of the map: nothing to load or draw, and the route's second accent colour on a calm surface.
+            // Progress instead of the map: nothing to load or draw, and the route's second accent color on a calm surface.
             Box(Modifier.weight(mapWeight).fillMaxSize().dropIn(mapDrop).clip(paneShape).background(MaterialTheme.colorScheme.surfaceContainer)) {
                 ProgressPanel(ui, units, animated, full = false, modifier = Modifier.padding(12.dp))
                 Box(

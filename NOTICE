@@ -4,7 +4,7 @@ Copyright 2026 allapknoafk
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This product includes or depends on the following third-party software and
-data. Each remains under its own licence.
+data. Each remains under its own license.
 
 Software (linked into the app)
   AndroidX, Jetpack Compose and Material 3 (Google)         Apache License 2.0
@@ -15,7 +15,7 @@ Software (linked into the app)
 
 Data and services (used at run time, not bundled)
   Map data: (c) OpenStreetMap contributors, under the Open Database
-    Licence (ODbL). https://www.openstreetmap.org/copyright
+    License (ODbL). https://www.openstreetmap.org/copyright
   Vector map tiles: OpenFreeMap, using the OpenMapTiles schema
     (c) OpenMapTiles. https://openfreemap.org
   Search: Nominatim, run by the OpenStreetMap Foundation, used within its

@@ -30,7 +30,7 @@ class GuidanceEngineTest {
         durationS = 150.0,
     )
 
-    /** A fix [alongM] metres along the route (0..1500), [offsetM] metres to the side, at [t] ms. */
+    /** A fix [alongM] meters along the route (0..1500), [offsetM] meters to the side, at [t] ms. */
     private fun fixAt(alongM: Double, t: Long, offsetM: Double = 0.0): LocationFix {
         val (lat, lon) = if (alongM <= 1000.0) {
             (alongM / metersPerDegree) to (offsetM / metersPerDegree) // offset east of the north leg

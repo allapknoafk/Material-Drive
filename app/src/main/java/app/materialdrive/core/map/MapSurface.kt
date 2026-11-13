@@ -213,7 +213,7 @@ fun MapSurface(
 
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
-        // Until the style has loaded the map draws plain white; hide that behind the theme colour and fade it out.
+        // Until the style has loaded the map draws plain white; hide that behind the theme color and fade it out.
         val cover by animateFloatAsState(if (styleReady) 0f else 1f, tween(350), label = "map-cover")
         val coverColor = colors.surfaceContainerHigh
         if (cover > 0.01f) Box(Modifier.matchParentSize().graphicsLayer { alpha = cover }.background(coverColor))

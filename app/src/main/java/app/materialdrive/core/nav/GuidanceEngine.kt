@@ -127,7 +127,7 @@ class GuidanceEngine(
         )
     }
 
-    /** Distance in metres from the fix to segment [s], and the 0..1 position of the closest point on it. */
+    /** Distance in meters from the fix to segment [s], and the 0..1 position of the closest point on it. */
     private fun project(fix: LocationFix, s: Int): Pair<Double, Double> {
         val a = points[s]
         val b = points[s + 1]

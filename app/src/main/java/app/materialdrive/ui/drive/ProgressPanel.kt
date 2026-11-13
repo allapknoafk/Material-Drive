@@ -46,7 +46,7 @@ import kotlin.math.ceil
 fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: Boolean, modifier: Modifier = Modifier) {
     val guidance = ui.guidance
     val progress = tripProgress(ui.trip.distanceM, guidance?.remainingM)
-    val colour = progressColor(progress ?: 0f, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
+    val color = progressColor(progress ?: 0f, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
 
     val pulse = rememberMilestonePulse(progress)
 
@@ -58,12 +58,12 @@ fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: 
         val numberSize = with(LocalDensity.current) { (ring * 0.3f).toSp() }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                ProgressRing(progress ?: 0f, animated, ring, pulse = pulse, color = colour) {
+                ProgressRing(progress ?: 0f, animated, ring, pulse = pulse, color = color) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (progress != null) {
                             Row(verticalAlignment = Alignment.Bottom) {
                                 OdometerText(percentOf(progress), animated, style = MaterialTheme.typography.displayLarge.copy(fontSize = numberSize))
-                                Text("%", style = MaterialTheme.typography.headlineMedium, color = colour)
+                                Text("%", style = MaterialTheme.typography.headlineMedium, color = color)
                             }
                             Text("of the way", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {

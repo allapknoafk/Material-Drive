@@ -20,7 +20,7 @@ data class DriveUiState(
     /** In the selected units; null while the GPS has no speed. */
     val speed: Int? = null,
     val trip: TripSnapshot = TripSnapshot(0.0, 0, null),
-    /** Lifetime metres when the drive started plus this drive's metres. */
+    /** Lifetime meters when the drive started plus this drive's meters. */
     val lifetimeMeters: Double = 0.0,
     val position: LatLon? = null,
     /** Smoothed direction of travel in degrees, or null until the car has moved. */

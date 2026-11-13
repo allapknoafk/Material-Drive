@@ -20,7 +20,7 @@ fun systemAccentHue(context: Context): Double? =
     }
 
 /**
- * The chosen colorway (Mono by default) with emphasized typography, plus the warning colours that go with it
+ * The chosen colorway (Mono by default) with emphasized typography, plus the warning colors that go with it
  * (read them with [LocalSemantic]). Wallpaper takes its hue from the phone on Android 12+.
  */
 @Composable
@@ -44,7 +44,7 @@ fun MaterialDriveTheme(
 
 /**
  * Material 3 Expressive motion springs. Spatial springs (position, size, shape) overshoot a little;
- * effects springs (fades, colour) never do. Values follow the Expressive tokens in Compose's MotionScheme.
+ * effects springs (fades, color) never do. Values follow the Expressive tokens in Compose's MotionScheme.
  */
 object DriveMotion {
     fun <T> spatial() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)

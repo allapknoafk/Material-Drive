@@ -28,7 +28,7 @@ fun milestoneCrossed(before: Float, after: Float): Int? {
     return MILESTONES.lastOrNull { before < it / 100f && after >= it / 100f }
 }
 
-/** The progress colour shifts from [from] at the start of the route to [to] at the end. */
+/** The progress color shifts from [from] at the start of the route to [to] at the end. */
 fun progressColor(progress: Float, from: Color, to: Color): Color {
     val t = progress.coerceIn(0f, 1f)
     return Color(

@@ -72,7 +72,7 @@ class RouteProgressTest {
     }
 
     @Test
-    fun the_progress_colour_moves_from_the_start_colour_to_the_finish_colour() {
+    fun the_progress_color_moves_from_the_start_color_to_the_finish_color() {
         val start = Color(0xFFFF0000)
         val finish = Color(0xFF0000FF)
         assertEquals(start, progressColor(0f, start, finish))

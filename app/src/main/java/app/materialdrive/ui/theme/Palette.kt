@@ -14,7 +14,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * One colourway's look. Hue is the base colour; the rest are Hct numbers:
+ * One colorway's look. Hue is the base color; the rest are Hct numbers:
  * accent (aC chroma, aT tone), deep containers (cC, cT), background tint (sC), and the second accent
  * (tShift degrees from the hue, tC, tT).
  */
@@ -26,18 +26,18 @@ data class Recipe(
     val tShift: Double, val tC: Double, val tT: Double,
 )
 
-/** How much of each card's tinted colour stays on pure black (0 = the card is black too, 1 = full tint). */
+/** How much of each card's tinted color stays on pure black (0 = the card is black too, 1 = full tint). */
 data class AmoledCards(val tintChroma: Double, val low: Double, val card: Double, val high: Double, val highest: Double, val bright: Double)
 
-/** The warning colours, shared by every colourway. */
+/** The warning colors, shared by every colorway. */
 data class Semantic(
     val danger: Color, val onDanger: Color, val dangerContainer: Color, val onDangerContainer: Color,
     val warning: Color, val onWarning: Color, val warningContainer: Color, val onWarningContainer: Color,
-    /** A soft, light yellow for calm status messages (the GPS pill), the same in every colourway. */
+    /** A soft, light yellow for calm status messages (the GPS pill), the same in every colorway. */
     val calm: Color, val onCalm: Color,
 )
 
-/** A colour scheme plus the warning colours that go with it. */
+/** A color scheme plus the warning colors that go with it. */
 data class DrivePalette(val scheme: ColorScheme, val semantic: Semantic)
 
 /** Hand-tuned numbers (dark tinted and AMOLED modes). */
@@ -67,14 +67,14 @@ internal object DriveDesign {
 }
 
 /**
- * The coloured themes are always High contrast (the level they were tuned under). Mono keeps its soft base scheme.
+ * The colored themes are always High contrast (the level they were tuned under). Mono keeps its soft base scheme.
  */
 fun contrastFor(colorway: Colorway): ContrastLevel =
     if (colorway == Colorway.MONO) ContrastLevel.STANDARD else ContrastLevel.HIGH
 
 val LocalSemantic = staticCompositionLocalOf { paletteFor(Colorway.MONO, dark = true).semantic }
 
-/** WCAG contrast ratio between two colours. */
+/** WCAG contrast ratio between two colors. */
 fun contrastRatio(a: Color, b: Color): Double {
     val x = luminance(a)
     val y = luminance(b)
@@ -119,7 +119,7 @@ private fun firstT(ok: (Double) -> Boolean): Double {
     return hi
 }
 
-/** Move the text colour (and, if allowed, its background) apart until the pair reaches [target]. */
+/** Move the text color (and, if allowed, its background) apart until the pair reaches [target]. */
 private fun push(fg: Color, bg: Color, target: Double, moveBg: Boolean): Pair<Color, Color> {
     if (contrastRatio(fg, bg) >= target) return fg to bg
     val end = if (luminance(fg) >= luminance(bg)) Color.White else Color.Black
@@ -188,7 +188,7 @@ private fun applyContrast(scheme: ColorScheme, sem: Semantic, level: ContrastLev
     return s to c
 }
 
-/** Warning colours nudged up to 15 degrees toward the accent so they sit with the theme but still read as warnings. */
+/** Warning colors nudged up to 15 degrees toward the accent so they sit with the theme but still read as warnings. */
 private fun semanticFor(primary: Color, dark: Boolean): Semantic {
     fun hz(c: Color) = if (DriveDesign.HARMONIZE) Color(Blend.harmonize(c.toArgb(), primary.toArgb())) else c
     val d = DriveDesign.DANGER_HUE
@@ -247,7 +247,7 @@ private fun darkScheme(r: Recipe, amoled: Boolean): ColorScheme {
 }
 
 /**
- * The colours for a colourway. Mono is the fixed base scheme. The coloured ones are built from the hand-tuned
+ * The colors for a colorway. Mono is the fixed base scheme. The colored ones are built from the hand-tuned
  * recipes in dark mode and from the Material vibrant palette in light mode. [contrast] pushes text and its
  * background apart (see [ContrastLevel]). [systemHue] is the phone's own accent hue for Wallpaper; without it
  * Wallpaper falls back to Mono.
@@ -267,7 +267,7 @@ fun paletteFor(
         else -> MonoLightScheme
     }
     val (s, c) = applyContrast(scheme, semanticFor(scheme.primary, dark), contrast)
-    // Mono at Standard is the fixed base scheme, so only its warning colours get the floor.
+    // Mono at Standard is the fixed base scheme, so only its warning colors get the floor.
     val keepSpec = recipe == null && contrast == ContrastLevel.STANDARD
     return DrivePalette(if (keepSpec) scheme else s, c)
 }

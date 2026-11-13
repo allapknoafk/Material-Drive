@@ -29,7 +29,7 @@ fun odometerDigits(value: Int): List<Int> =
 
 private const val FEET_PER_METER = 3.28084
 
-/** Compact distance for banners: metres or feet when close, otherwise one decimal of km or miles. */
+/** Compact distance for banners: meters or feet when close, otherwise one decimal of km or miles. */
 fun shortDistance(meters: Double, units: UnitSystem): String = when (units) {
     UnitSystem.KM ->
         if (meters >= 1000.0) String.format(Locale.US, "%.1f km", meters / 1000.0)

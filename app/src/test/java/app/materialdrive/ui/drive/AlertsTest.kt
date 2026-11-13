@@ -82,7 +82,7 @@ class AlertsTest {
     }
 
     @Test
-    fun the_danger_tier_uses_120_in_kilometres() {
+    fun the_danger_tier_uses_120_in_kilometers() {
         assertFalse(speedDanger(false, 119, 100, UnitSystem.KM))
         assertTrue(speedDanger(false, 121, 100, UnitSystem.KM))
     }

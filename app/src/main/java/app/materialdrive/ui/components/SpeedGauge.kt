@@ -59,7 +59,7 @@ fun SpeedGauge(
     animated: Boolean,
     modifier: Modifier = Modifier,
     ringSize: Dp = 260.dp,
-    /** Paints the ring and number in this colour (amber for speeding, red above 75 mph) instead of the accent. */
+    /** Paints the ring and number in this color (amber for speeding, red above 75 mph) instead of the accent. */
     warnColor: Color? = null,
     /** The red tier: adds a pulsing glow around the ring. */
     danger: Boolean = false,
@@ -113,7 +113,7 @@ private fun WavyRing(
     }
 
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val color by animateColorAsState(warnColor ?: MaterialTheme.colorScheme.primary, label = "ring-colour")
+    val color by animateColorAsState(warnColor ?: MaterialTheme.colorScheme.primary, label = "ring-color")
     // Above 75 mph: a red glow behind the ring that pulses.
     val glow by rememberInfiniteTransition(label = "glow").animateFloat(
         initialValue = 0.15f, targetValue = 0.55f,

@@ -168,7 +168,7 @@ fun SettingsScreen(
 
             Section("Speed alert") {
                 Text(
-                    "The speed ring turns to the warning colour and the screen gives a small shake when you go over.",
+                    "The speed ring turns to the warning color and the screen gives a small shake when you go over.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

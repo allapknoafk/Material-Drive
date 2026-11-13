@@ -1,7 +1,7 @@
 package app.materialdrive.core.icon
 
 /**
- * Launcher icon colours: Lavender (the default), then one per colourway
+ * Launcher icon colors: Lavender (the default), then one per colorway
  * (Wallpaper is covered by Android 13+ themed icons).
  * Each is an <activity-alias> in the manifest; exactly one is enabled at a time.
  * [swatch] matches @color/ic_bg_* in res/values/ic_launcher_colors.xml.

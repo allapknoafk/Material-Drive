@@ -18,7 +18,7 @@ enum class MapApp(val label: String, val packageName: String?) {
     ANY("Any map app", null),
 }
 
-/** Colour themes. MONO is the hand-tuned default; WALLPAPER follows the system palette on Android 12+. */
+/** Color themes. MONO is the hand-tuned default; WALLPAPER follows the system palette on Android 12+. */
 enum class Colorway(val label: String) {
     MONO("Mono"),
     OCEAN("Ocean"),
@@ -34,7 +34,7 @@ enum class DriveView(val label: String) {
     PROGRESS("Progress"),
 }
 
-/** How strongly text and controls stand out from their background. The app uses High for the coloured themes and Standard for Mono. */
+/** How strongly text and controls stand out from their background. The app uses High for the colored themes and Standard for Mono. */
 enum class ContrastLevel(val label: String) {
     STANDARD("Standard"),
     MEDIUM("Medium"),

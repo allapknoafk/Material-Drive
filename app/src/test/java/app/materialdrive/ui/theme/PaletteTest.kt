@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** Reference values for the colour maths. */
+/** Reference values for the color maths. */
 class PaletteTest {
 
     private val golden = listOf(
@@ -58,7 +58,7 @@ class PaletteTest {
     }
 
     @Test
-    fun the_app_reproduces_the_colours_the_lab_shows() {
+    fun the_app_reproduces_the_reference_colors() {
         for (line in golden) {
             val (key, level, amoled, roles) = line.split("|")
             val p = paletteFor(
@@ -157,7 +157,7 @@ class PaletteTest {
     }
 
     @Test
-    fun amoled_card_levels_step_up_in_brightness_in_every_colourway() {
+    fun amoled_card_levels_step_up_in_brightness_in_every_colorway() {
         for (way in Colorway.entries) {
             val s = paletteFor(way, true, true, ContrastLevel.STANDARD, 120.0.takeIf { way == Colorway.WALLPAPER }).scheme
             val levels = listOf(s.surfaceContainerLow, s.surfaceContainer, s.surfaceContainerHigh, s.surfaceContainerHighest, s.surfaceBright)
@@ -175,7 +175,7 @@ class PaletteTest {
     }
 
     @Test
-    fun coloured_themes_always_use_high_contrast_and_mono_stays_soft() {
+    fun colored_themes_always_use_high_contrast_and_mono_stays_soft() {
         for (way in Colorway.entries) {
             val expected = if (way == Colorway.MONO) ContrastLevel.STANDARD else ContrastLevel.HIGH
             assertEquals(way.name, expected, contrastFor(way))

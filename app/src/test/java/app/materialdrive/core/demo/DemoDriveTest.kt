@@ -49,7 +49,7 @@ class DemoDriveTest {
     }
 
     @Test
-    fun fixes_are_one_second_apart_with_speed_in_metres_per_second() {
+    fun fixes_are_one_second_apart_with_speed_in_meters_per_second() {
         val a = fix(30)!!
         val b = fix(31)!!
         assertEquals(1000L, b.timeMs - a.timeMs)

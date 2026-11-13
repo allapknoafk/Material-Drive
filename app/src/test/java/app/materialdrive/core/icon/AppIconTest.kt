@@ -11,7 +11,7 @@ class AppIconTest {
     }
 
     @Test
-    fun lavender_first_then_one_icon_per_colourway_except_wallpaper() {
+    fun lavender_first_then_one_icon_per_colorway_except_wallpaper() {
         val expected = listOf("Lavender") + Colorway.entries.filter { it != Colorway.WALLPAPER }.map { it.label }
         assertEquals(expected, AppIcon.entries.map { it.label })
     }

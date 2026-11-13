@@ -8,7 +8,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Response
 
-/** Suspends until the call completes; cancelling the coroutine cancels the call. */
+/** Suspends until the call completes; canceling the coroutine cancels the call. */
 internal suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->
     cont.invokeOnCancellation { cancel() }
     enqueue(object : Callback {

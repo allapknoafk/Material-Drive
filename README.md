@@ -10,10 +10,10 @@ I developed material drive because I wanted a fully functional navigation system
 
 
 
-![The Home screen in Mono, Ocean, Forest, Sunset and Rose](docs/screenshots/colourways.png)
+![The Home screen in Mono, Ocean, Forest, Sunset and Rose](docs/screenshots/colorways.png)
 The Home screen colors: Mono, Ocean, Forest, Sunset and Rose.
 
-![Light mode in Ocean, Forest, Sunset and Rose](docs/screenshots/colourways-light.png)
+![Light mode in Ocean, Forest, Sunset and Rose](docs/screenshots/colorways-light.png)
 Light mode: Ocean, Forest, Sunset and Rose.
 
 ![Drive mode: the compact and music layouts, in dark and light](docs/screenshots/layouts.png)
@@ -39,7 +39,7 @@ Settings screen
 ## Status
 
 
-Tested on a Galaxy S26 ultra running Android 17 (GPS, map, routing, music, layouts, colours, knob keys) and by 200+ unit tests covering guidance, rerouting, warnings, and trip tracking.
+Tested on a Galaxy S26 ultra running Android 17 (GPS, map, routing, music, layouts, colors, knob keys) and by 200+ unit tests covering guidance, rerouting, warnings, and trip tracking.
 
 
 ## Build
@@ -66,7 +66,7 @@ The Material 3 Expressive APIs are internal in `material3` 1.4.0, and 1.5.0-beta
 ## Colors
 
 
-The themes are built from hand-tuned recipes (`ui/theme/Palette.kt`): Done in the HCT colour space.
+The themes are built from hand-tuned recipes (`ui/theme/Palette.kt`): Done in the HCT color space.
 
 
 ## Using it
@@ -105,7 +105,7 @@ dd:0f:89:01:0d:f5:62:48:ae:a2:54:24:eb:a0:21:94:65:b1:30:6f:40:9c:b4:48:53:49:e2
 ```
 
 
-## Licence
+## License
 
 
 Apache License 2.0, see `LICENSE`. Third-party software and data are listed in `NOTICE`.

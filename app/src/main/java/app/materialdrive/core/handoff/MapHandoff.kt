@@ -6,7 +6,7 @@ import app.materialdrive.core.nav.Place
 import app.materialdrive.core.settings.MapApp
 import java.net.URLEncoder
 
-/** `geo:` URI that every map app understands: a pin at the place, labelled with its name. */
+/** `geo:` URI that every map app understands: a pin at the place, labeled with its name. */
 fun geoUriString(place: Place): String {
     val lat = place.at.lat
     val lon = place.at.lon

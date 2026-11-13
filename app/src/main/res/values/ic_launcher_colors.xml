@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- App icon colours (see core/icon/AppIcon.kt): Lavender default, then one per colourway. -->
+<!-- App icon colors (see core/icon/AppIcon.kt): Lavender default, then one per colorway. -->
 <resources>
     <color name="ic_bg_lavender">#8F6BEA</color>
     <color name="ic_disc_lavender">#7D58DE</color>

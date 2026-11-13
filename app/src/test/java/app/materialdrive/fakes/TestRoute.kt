@@ -25,7 +25,7 @@ object TestRoute {
 
     val destination = Place("Oak Avenue", LatLon(10 * STEP, 5 * STEP))
 
-    /** A fix [alongM] metres along the route, [offsetM] metres to the side, at [t] ms. */
+    /** A fix [alongM] meters along the route, [offsetM] meters to the side, at [t] ms. */
     fun fixAt(alongM: Double, t: Long, offsetM: Double = 0.0, speedMps: Float? = 12f): LocationFix {
         val (lat, lon) = if (alongM <= 1000.0) {
             (alongM / METERS_PER_DEGREE) to (offsetM / METERS_PER_DEGREE)

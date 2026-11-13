@@ -28,14 +28,14 @@ import app.materialdrive.ui.theme.DriveMotion
 import kotlin.math.ceil
 
 /**
- * How far along the drive is, next to the turn banner: the percentage (its colour moves from the route
- * colour to the main accent near the end), what is left, and a wavy line that fills with progress.
+ * How far along the drive is, next to the turn banner: the percentage (its color moves from the route
+ * color to the main accent near the end), what is left, and a wavy line that fills with progress.
  */
 @Composable
 fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact: Boolean, modifier: Modifier = Modifier) {
     val g = ui.guidance ?: return
     val progress = tripProgress(ui.trip.distanceM, g.remainingM) ?: return
-    val colour = progressColor(progress, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
+    val color = progressColor(progress, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
 
     // A small bounce at each quarter of the way.
     val pulse = rememberMilestonePulse(progress)
@@ -61,12 +61,12 @@ fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact
                     value = percentOf(progress),
                     animated = animated,
                     style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
-                    color = colour,
+                    color = color,
                 )
                 Text(
                     "%",
                     style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    color = colour,
+                    color = color,
                     modifier = Modifier.padding(start = 2.dp, bottom = if (compact) 3.dp else 5.dp),
                 )
                 Spacer(Modifier.weight(1f))
@@ -78,7 +78,7 @@ fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact
                     modifier = Modifier.padding(bottom = if (compact) 3.dp else 5.dp),
                 )
             }
-            WavyProgressBar(progress, animated, colour, Modifier.fillMaxWidth().height(if (compact) 12.dp else 16.dp))
+            WavyProgressBar(progress, animated, color, Modifier.fillMaxWidth().height(if (compact) 12.dp else 16.dp))
         }
     }
 }
