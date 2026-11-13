@@ -45,13 +45,16 @@ Tested on a Galaxy S26 ultra running Android 17 (GPS, map, routing, music, layou
 ## Build
 
 
+Open the project in Android Studio, or run:
+
 ```sh
-source tools/env.sh
 ./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:testDebugUnitTest
 ```
 
-All tooling lives in `toolchain/` (gitignored): JDK 21, Gradle 8.13 (checksum pinned in the wrapper), Android platforms 35 and 36, build-tools 35.0.0, and an arm64 `aapt2`.
+Needs JDK 17+ and the Android SDK with platform 36.
+
+On arm64 Linux (my setup), run `source tools/env.sh` first. It uses a local toolchain in `toolchain/` (gitignored, not in the repo): JDK 21, Gradle 8.13, Android platforms 35 and 36, build-tools 35.0.0, and an arm64 `aapt2`.
 The machine is aarch64 and AGP's Maven `aapt2` is x86-64 only, so `tools/env.sh` points `android.aapt2FromMavenOverride` at `toolchain/aapt2/aapt2`, a wrapper that runs a third-party arm64 build (Commit451/android-arm-build-tools `platform-tools-35.0.1`, SHA-256 `c57d02d2…8cf0`, checked against the release's `SHA256SUMS`) inside a bubblewrap sandbox: read-only system, no network, writable project and `/tmp` only.
 
 

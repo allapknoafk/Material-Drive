@@ -3,11 +3,13 @@ package app.materialdrive.core.media
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +37,21 @@ fun openNotificationAccessSettings(context: Context) {
     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
+enum class MediaCommand { PLAY, PAUSE, NEXT, PREVIOUS }
+
+/** The media key for each button. Players such as Qobuz ignore transport controls but always obey media keys. */
+fun mediaKeyCode(command: MediaCommand): Int = when (command) {
+    MediaCommand.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
+    MediaCommand.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
+    MediaCommand.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
+    MediaCommand.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+}
+
 /** Controls whichever music app has the top active media session. Call [start] when visible, [stop] when not. */
 class SessionMediaController(context: Context) : MediaController {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(MediaSessionManager::class.java)
+    private val audio = appContext.getSystemService(AudioManager::class.java)
     private val component = ComponentName(appContext, MediaListenerService::class.java)
 
     private val _state = MutableStateFlow(mapPlayback(null, null, false, 0, 0, hasAccess = false))
@@ -123,8 +136,15 @@ class SessionMediaController(context: Context) : MediaController {
         )
     }
 
-    override fun play() { active?.transportControls?.play() }
-    override fun pause() { active?.transportControls?.pause() }
-    override fun next() { active?.transportControls?.skipToNext() }
-    override fun previous() { active?.transportControls?.skipToPrevious() }
+    override fun play() = send(MediaCommand.PLAY)
+    override fun pause() = send(MediaCommand.PAUSE)
+    override fun next() = send(MediaCommand.NEXT)
+    override fun previous() = send(MediaCommand.PREVIOUS)
+
+    /** A press and release of the media key, the same as a headset or steering-wheel button. */
+    private fun send(command: MediaCommand) {
+        val code = mediaKeyCode(command)
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
 }

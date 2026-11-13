@@ -23,8 +23,8 @@ android {
         applicationId = "app.materialdrive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.1"
+        versionCode = 7
+        versionName = "1.0.2"
     }
 
     signingConfigs {
@@ -38,10 +38,19 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // Phones and car boxes are ARM; x86 is only emulators and Chromebooks.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (signingValue("storeFile", "MD_STORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+    }
+
+    packaging {
+        jniLibs { useLegacyPackaging = true }
     }
 
     buildFeatures {

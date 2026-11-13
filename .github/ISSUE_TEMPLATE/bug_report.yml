@@ -1,0 +1,26 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: App version
+      placeholder: "1.0.2"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device and Android version
+      placeholder: "Galaxy S26 Ultra, Android 17 / car box model"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Screenshots or logs
+      description: Crop out your location and your openrouteservice key.
