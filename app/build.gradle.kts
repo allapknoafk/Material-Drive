@@ -23,8 +23,8 @@ android {
         applicationId = "app.materialdrive"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.2"
+        versionCode = 8
+        versionName = "1.0.3"
     }
 
     signingConfigs {
@@ -51,6 +51,12 @@ android {
 
     packaging {
         jniLibs { useLegacyPackaging = true }
+    }
+
+    // No Google-encrypted dependency list in the APK or bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     buildFeatures {

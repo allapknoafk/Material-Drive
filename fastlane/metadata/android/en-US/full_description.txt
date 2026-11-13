@@ -1,0 +1,15 @@
+A Material 3 driving dashboard for Android that works without google. It features live speed, trip info, a map with turn-by-turn navigation, and music controls. It was designed to run on an android car box controlled with a rotary knob, or by itself on a phone.
+
+I developed Material Drive because I wanted a fully functional navigation dashboard that worked without google services. So, I took google's own design system, and made a de-googled navigation app.
+
+<b>What it does</b>
+<ul>
+<li><b>Home:</b> Shows speed, trip, lifetime miles, and a destination search. It has a button to link you to another map app.</li>
+<li><b>Drive mode:</b> A compact view, a music view and a full-screen map view. A wavy speed ring moves faster as you do, with odometer style digits in the middle. The map faces your direction, with a button for a tilted 3D view.</li>
+<li><b>Music:</b> Play, pause, skip, a progress bar, and album art from the music app that is playing.</li>
+<li><b>Warnings:</b> An optional speed alert, a notice when the GPS goes quiet, and a turn banner that stands out as the turn gets close.</li>
+<li><b>Look and feel:</b> Colorways (Mono, Ocean, Forest, Sunset, Rose, and Wallpaper), dark mode, AMOLED, spring motion, button jiggle and haptics. Animations can be switched off.</li>
+</ul>
+
+<b>Services</b>
+Map tiles from OpenFreeMap (OpenStreetMap data), search from Nominatim, and routing from openrouteservice with your own free key. Your key stays on the device.

@@ -1,0 +1,1 @@
+Turned off the dependency info block in the build, and added the F-Droid store listing.
