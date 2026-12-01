@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -29,12 +32,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,7 @@ import app.materialdrive.ui.drive.ControlSizes
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.MediaControls
 import app.materialdrive.ui.drive.NowPlayingCard
+import app.materialdrive.ui.drive.TopScrim
 import app.materialdrive.ui.places.CategoryChips
 import app.materialdrive.ui.places.NearbyList
 import app.materialdrive.ui.places.OpenInButton
@@ -72,9 +76,6 @@ import app.materialdrive.ui.places.failureMessage
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
 import app.materialdrive.ui.theme.screenMargin
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.delay
 
 class HomeActions(
     val onQueryChange: (String) -> Unit,
@@ -131,7 +132,7 @@ fun HomeScreen(
     }
     val view = HomeView(state, settings, actions, map, filtered, fit)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize()) {
             if (landscape) HomeLandscape(view) else HomePortrait(view)
         }
     }
@@ -149,6 +150,9 @@ private class HomeView(
 )
 
 private val PillHeight = 56.dp
+private val ChipHeight = 32.dp
+private val GearSize = 48.dp
+private val MapCorner = 24.dp
 
 private val HomeUiState.browsing: Boolean get() = place != null || category != null || results.isNotEmpty()
 
@@ -173,37 +177,47 @@ private fun mapPins(state: HomeUiState, filtered: List<NearbyPlace>): List<Nearb
 }
 
 @Composable
-private fun MapCard(view: HomeView, modifier: Modifier) {
+private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier: Modifier) {
     val state = view.state
     val actions = view.actions
     val map = view.map
     val pins = mapPins(state, view.filtered)
-    // Lifted clear of the map attribution line at the bottom-left.
-    val pillBottom = Space.xl
-    Box(modifier.clip(RoundedCornerShape(24.dp))) {
+    val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
+    // Fitted pins stay clear of the pill and chips floating over the top.
+    val covered = insets.asPaddingValues().calculateTopPadding() + margin + PillHeight + Space.s + ChipHeight
+    Box(modifier.clip(shape)) {
         MapSurface(
             state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM,
             following = map.following, onUserPan = map.onUserPan,
             pins = pins, selectedPin = state.place?.id,
             onPin = { id -> pins.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
-            fit = view.fit, fitBottomInset = PillHeight + pillBottom,
+            fit = view.fit, fitTopInset = covered, attributionInsets = insets,
         )
-        SearchField(
-            value = state.query,
-            onValueChange = actions.onQueryChange,
-            placeholder = "Where to?",
-            onSubmit = {
-                if (state.category != null) actions.onCloseNearby()
-                actions.onSearch()
-            },
-            height = PillHeight,
-            shadow = 3.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = Space.l, end = Space.l, bottom = pillBottom),
-        )
-        if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.TopEnd).padding(Space.s))
+        TopScrim(Modifier.align(Alignment.TopCenter))
+        Box(Modifier.fillMaxSize().windowInsetsPadding(insets).padding(margin)) {
+            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    SearchField(
+                        value = state.query,
+                        onValueChange = actions.onQueryChange,
+                        placeholder = "Where to?",
+                        onSubmit = {
+                            if (state.category != null) actions.onCloseNearby()
+                            actions.onSearch()
+                        },
+                        height = PillHeight,
+                        shadow = 3.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DriveButton(
+                        onClick = actions.onOpenSettings, icon = Icons.Rounded.Settings, contentDescription = "Settings",
+                        style = DriveButtonStyle.Tonal, height = GearSize, width = GearSize,
+                    )
+                }
+                CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth(), floating = true)
+            }
+            if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.BottomEnd))
+        }
     }
 }
 
@@ -213,18 +227,20 @@ private fun HomePortrait(view: HomeView) {
     val settings = view.settings
     val actions = view.actions
     val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
-    Column(Modifier.fillMaxSize().padding(margin), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        Header(state, actions)
-        MapCard(view, Modifier.weight(0.6f).fillMaxWidth())
-        CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth())
-        Column(
-            (if (state.browsing) Modifier.weight(0.4f) else Modifier).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Space.s),
-        ) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        MapCard(
+            view, RoundedCornerShape(bottomStart = MapCorner, bottomEnd = MapCorner),
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            Modifier.weight(0.6f).fillMaxWidth(),
+        )
+        val lower = Modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(start = margin, end = margin, bottom = margin)
+        Column(if (state.browsing) lower.weight(0.4f) else lower, verticalArrangement = Arrangement.spacedBy(Space.s)) {
             Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
             PlaceArea(state, settings, actions)
+            Switches(settings, actions)
         }
-        Switches(settings, actions)
     }
 }
 
@@ -236,12 +252,13 @@ private fun HomeLandscape(view: HomeView) {
     val config = LocalConfiguration.current
     val margin = screenMargin(config.smallestScreenWidthDp)
     val compact = config.screenHeightDp < 520
-    Row(Modifier.fillMaxSize().padding(margin), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
         Column(
-            Modifier.weight(0.40f).fillMaxHeight(),
+            Modifier.weight(0.40f).fillMaxHeight()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
+                .padding(start = margin, top = margin, bottom = margin),
             verticalArrangement = if (state.browsing) Arrangement.spacedBy(Space.s) else Arrangement.SpaceBetween,
         ) {
-            Header(state, actions)
             if (!compact) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                     StatCard("Speed", "${state.speed ?: "–"} ${speedLabel(settings.units)}", Modifier.weight(1f))
@@ -257,30 +274,14 @@ private fun HomeLandscape(view: HomeView) {
                     MediaControls(state.media, ControlSizes.Small, actions.media)
                 }
             }
-            CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth())
             Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
             PlaceArea(state, settings, actions)
             Switches(settings, actions)
         }
-        MapCard(view, Modifier.weight(0.60f).fillMaxHeight())
-    }
-}
-
-@Composable
-private fun Header(state: HomeUiState, actions: HomeActions) {
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Text("Drive", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            DriveButton(
-                onClick = actions.onOpenSettings, icon = Icons.Rounded.Settings, contentDescription = "Settings",
-                style = DriveButtonStyle.Tonal, height = 40.dp, width = 40.dp,
-            )
-        }
-        val moving = (state.speed ?: 0) > 0
-        Text(
-            "${rememberClockText()}, ${if (moving) "Driving" else "Parked"}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        MapCard(
+            view, RoundedCornerShape(topStart = MapCorner, bottomStart = MapCorner),
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+            Modifier.weight(0.60f).fillMaxHeight(),
         )
     }
 }
@@ -358,19 +359,6 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
         }
     }
 }
-
-@Composable
-private fun rememberClockText(): String {
-    val text by produceState(initialValue = nowText()) {
-        while (true) {
-            value = nowText()
-            delay(15_000)
-        }
-    }
-    return text
-}
-
-private fun nowText(): String = DateTimeFormatter.ofPattern("h:mm a").format(LocalTime.now())
 
 @Preview(widthDp = 411, heightDp = 892, showBackground = true)
 @Composable

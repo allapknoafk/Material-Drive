@@ -1,6 +1,7 @@
 package app.materialdrive
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.Modifier
 import app.materialdrive.core.icon.IconSwitcher
 import app.materialdrive.ui.components.Haptics
@@ -175,6 +179,11 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     val haptics = remember { Haptics(context) }
     haptics.enabled = settings.haptics
 
+    val view = LocalView.current
+    // The status bar sits on a scrim in the app's theme, which can differ from the system's.
+    SideEffect {
+        (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !settings.dark }
+    }
     MaterialDriveTheme(dark = settings.dark, colorway = settings.colorway, amoled = settings.amoled, style = settings.style) {
         CompositionLocalProvider(
             LocalHaptics provides haptics,

@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +91,8 @@ fun MapSurface(
     selectedPin: String? = null,
     onPin: (String) -> Unit = {},
     fit: List<LatLon>? = null,
-    fitBottomInset: Dp = 0.dp,
+    fitTopInset: Dp = 0.dp,
+    attributionInsets: WindowInsets = WindowInsets(0),
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -257,13 +260,13 @@ fun MapSurface(
         val points = fit ?: return@LaunchedEffect
         val density = context.resources.displayMetrics.density
         val pad = (FIT_PADDING_DP * density).toInt()
-        val bottom = pad + (fitBottomInset.value * density).toInt()
+        val top = pad + (fitTopInset.value * density).toInt()
         val target = if (points.size == 1) {
             CameraPosition.Builder().target(LatLng(points[0].lat, points[0].lon)).zoom(zoom).build()
         } else {
             runCatching {
                 val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
-                m.getCameraForLatLngBounds(bounds, intArrayOf(pad, pad, pad, bottom))
+                m.getCameraForLatLngBounds(bounds, intArrayOf(pad, top, pad, pad))
             }.getOrNull() ?: return@LaunchedEffect
         }
         m.setPadding(0, 0, 0, 0)
@@ -321,6 +324,7 @@ fun MapSurface(
             color = colors.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.BottomStart)
+                .windowInsetsPadding(attributionInsets)
                 .padding(start = 8.dp, bottom = 4.dp),
         )
     }

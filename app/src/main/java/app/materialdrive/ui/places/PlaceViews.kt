@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -170,8 +171,14 @@ fun SearchField(
 }
 
 @Composable
-fun CategoryChips(selected: PlaceCategory?, onOpen: (PlaceCategory) -> Unit, modifier: Modifier = Modifier) {
+fun CategoryChips(selected: PlaceCategory?, onOpen: (PlaceCategory) -> Unit, modifier: Modifier = Modifier, floating: Boolean = false) {
     val shape = RoundedCornerShape(if (modern) 8.dp else 16.dp)
+    // Over a map an outline alone gets lost, so floating chips get a filled background.
+    val colors = if (floating) {
+        FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    } else {
+        FilterChipDefaults.filterChipColors()
+    }
     Row(
         modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Space.s),
@@ -183,6 +190,8 @@ fun CategoryChips(selected: PlaceCategory?, onOpen: (PlaceCategory) -> Unit, mod
                 onClick = { onOpen(c) },
                 label = { Text(c.label) },
                 shape = shape,
+                colors = colors,
+                border = if (floating) null else FilterChipDefaults.filterChipBorder(enabled = true, selected = c == selected),
                 interactionSource = jiggler.source,
                 modifier = jiggler.modifier.knobFocus(if (modern) 8.dp else 16.dp),
             )

@@ -8,10 +8,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -22,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,21 +56,17 @@ private val MapCorner = 24.dp
 private val OpenButtonSize = 40.dp
 private const val MUSIC_WEIGHT = 0.5f
 
+private enum class MapRole { FULL, PREVIEW, MUSIC }
+
 @Composable
 internal fun FullMap(frame: DriveFrame) {
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(MapCorner))) {
-        DriveMap(frame, Modifier.fillMaxSize())
-        TopScrim(Modifier.align(Alignment.TopCenter))
-        FloatingHeader(frame, bannerCompact = true, Modifier.align(Alignment.TopCenter)) { TopRow(frame, slim = true) }
-        ProgressChip(frame.ui, frame.units, Modifier.align(Alignment.BottomStart).padding(Space.m))
-        MapPill(frame, Modifier.align(Alignment.BottomEnd).padding(Space.s))
-    }
+    MapPane(frame, MapRole.FULL, RectangleShape, WindowInsets.safeDrawing, Modifier.fillMaxSize())
 }
 
 @Composable
 internal fun StatsView(frame: DriveFrame) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-        TopRow(frame, slim = false, destination = true)
+        TopRow(frame, destination = true)
         frame.guidance?.let { TurnBanner(it, frame.units, frame.compact, Modifier.fillMaxWidth()) }
         DriveNotice(frame, frame.compact)
         ProgressPanel(frame.ui, frame.units, frame.animated, full = true, modifier = Modifier.weight(1f))
@@ -75,24 +78,29 @@ internal fun SplitView(frame: DriveFrame) {
     val music = frame.ui.panel == DrivePanel.MUSIC
     val lead = if (music) MUSIC_WEIGHT else frame.mapWeight
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(frame.gap)) {
-        if (!music && frame.driveView == DriveView.PROGRESS) {
-            // Nothing to float on, so the clock and banner stack above the pane.
-            Column(Modifier.weight(lead).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-                Clock(frame.ui, slim = false, frame.compact)
+        val leadModifier = Modifier.weight(lead).fillMaxHeight()
+        if (frame.mapLead) {
+            val corner = if (music) MapCorner else frame.paneCorner
+            MapPane(
+                frame, if (music) MapRole.MUSIC else MapRole.PREVIEW, RoundedCornerShape(topEnd = corner, bottomEnd = corner),
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start), leadModifier,
+            )
+        } else {
+            // Nothing to float on, so the top row and banner stack above the pane.
+            Column(leadModifier, verticalArrangement = Arrangement.spacedBy(frame.gap)) {
+                TopRow(frame)
                 frame.guidance?.let { TurnBanner(it, frame.units, frame.compact, Modifier.fillMaxWidth(), destinationLine(frame.ui)) }
                 DriveNotice(frame, frame.compact)
                 ProgressPane(frame, Modifier.weight(1f).fillMaxWidth())
             }
-        } else {
-            MapPane(frame, music, Modifier.weight(lead).fillMaxHeight(), bannerCompact = frame.compact) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Clock(frame.ui, slim = true, frame.compact, Modifier.weight(1f))
-                    if (!music) OpenFullButton("Open map full screen") { frame.actions.onPanel(DrivePanel.MAP) }
-                }
-            }
         }
-        Column(Modifier.weight(1f - lead).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-            DriveTopActions(frame, Modifier.fillMaxWidth())
+        val side = if (frame.mapLead) {
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                .padding(top = frame.margin, end = frame.margin, bottom = frame.margin)
+        } else {
+            Modifier
+        }
+        Column(Modifier.weight(1f - lead).fillMaxHeight().then(side), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
             if (frame.showCard) ProgressCard(frame.ui, frame.units, frame.animated, frame.compact, Modifier.fillMaxWidth())
             if (music) {
                 MusicPane(frame.ui.media, frame.sizes, frame.compact, tall = false, frame.animated, frame.actions, Modifier.weight(1f))
@@ -109,23 +117,29 @@ internal fun UprightView(frame: DriveFrame) {
     val lead = if (music) MUSIC_WEIGHT else UPRIGHT_MAP_WEIGHT
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
         val leadModifier = Modifier.weight(lead).fillMaxWidth()
-        if (!music && frame.driveView == DriveView.PROGRESS) {
+        if (frame.mapLead) {
+            MapPane(
+                frame, if (music) MapRole.MUSIC else MapRole.PREVIEW, RoundedCornerShape(bottomStart = MapCorner, bottomEnd = MapCorner),
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), leadModifier,
+            )
+        } else {
             Column(leadModifier, verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-                TopRow(frame, slim = false)
+                TopRow(frame)
                 frame.guidance?.let { TurnBanner(it, frame.units, compact = true, Modifier.fillMaxWidth(), destinationLine(frame.ui)) }
                 DriveNotice(frame, compact = true)
                 ProgressPane(frame, Modifier.weight(1f).fillMaxWidth())
             }
+        }
+        val below = if (frame.mapLead) {
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(start = frame.margin, end = frame.margin, bottom = frame.margin)
         } else {
-            val openFull: @Composable () -> Unit = { OpenFullButton("Open map full screen") { frame.actions.onPanel(DrivePanel.MAP) } }
-            MapPane(frame, music, leadModifier, bannerCompact = true, chip = frame.showCard, under = if (music) null else openFull) {
-                TopRow(frame, slim = true)
-            }
+            Modifier
         }
         if (music) {
-            MusicPane(frame.ui.media, frame.sizes, compact = true, tall = true, frame.animated, frame.actions, Modifier.weight(1f - lead))
+            MusicPane(frame.ui.media, frame.sizes, compact = true, tall = true, frame.animated, frame.actions, Modifier.weight(1f - lead).then(below))
         } else {
-            Column(Modifier.weight(1f - lead).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
+            Column(Modifier.weight(1f - lead).fillMaxWidth().then(below), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(frame.gap), verticalAlignment = Alignment.CenterVertically) {
                     SpeedRing(frame, Modifier.weight(1f).fillMaxHeight(), max = 200.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
@@ -139,16 +153,16 @@ internal fun UprightView(frame: DriveFrame) {
 }
 
 @Composable
-private fun DriveMap(frame: DriveFrame, modifier: Modifier) {
+private fun DriveMap(frame: DriveFrame, insets: WindowInsets, modifier: Modifier) {
     val ui = frame.ui
     MapSurface(
         ui.position, ui.bearingDeg, ui.route, modifier, zoom = ui.zoom, headingUp = ui.headingUp,
-        tilted = ui.tilted, following = ui.following, onUserPan = frame.actions.onUserPan,
+        tilted = ui.tilted, following = ui.following, onUserPan = frame.actions.onUserPan, attributionInsets = insets,
     )
 }
 
 @Composable
-private fun MapPill(frame: DriveFrame, modifier: Modifier) {
+private fun MapPill(frame: DriveFrame, modifier: Modifier = Modifier) {
     val ui = frame.ui
     val actions = frame.actions
     MapButtonPill(
@@ -157,37 +171,41 @@ private fun MapPill(frame: DriveFrame, modifier: Modifier) {
     )
 }
 
+// A landscape map is too short to stack the round buttons over the pill, so they sit beside it.
 @Composable
-private fun FloatingHeader(
-    frame: DriveFrame,
-    bannerCompact: Boolean,
-    modifier: Modifier = Modifier,
-    under: (@Composable () -> Unit)? = null,
-    top: @Composable () -> Unit,
-) {
-    Column(modifier.fillMaxWidth().padding(Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        top()
-        frame.guidance?.let { TurnBanner(it, frame.units, bannerCompact, Modifier.fillMaxWidth(), destinationLine(frame.ui)) }
-        DriveNotice(frame, bannerCompact)
-        under?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopEnd) { it() } }
+private fun MapControls(frame: DriveFrame, music: Boolean, modifier: Modifier) {
+    val pill: @Composable () -> Unit = {
+        if (!music) MapPill(frame) else if (!frame.ui.following) RecenterButton(frame.actions.onRecenter)
+    }
+    if (frame.upright) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s), horizontalAlignment = Alignment.CenterHorizontally) {
+            DriveMapButtons(frame)
+            pill()
+        }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.Bottom) {
+            DriveMapButtons(frame)
+            pill()
+        }
     }
 }
 
-// The music map stays live; the compact one is a preview that opens full screen on tap.
 @Composable
-private fun MapPane(
-    frame: DriveFrame,
-    music: Boolean,
-    modifier: Modifier,
-    bannerCompact: Boolean,
-    chip: Boolean = false,
-    under: (@Composable () -> Unit)? = null,
-    top: @Composable () -> Unit,
-) {
-    val shape = RoundedCornerShape(if (music) MapCorner else frame.paneCorner)
-    Box((if (music) modifier else modifier.dropIn(frame.mapDrop)).clip(shape)) {
-        DriveMap(frame, Modifier.fillMaxSize())
-        if (!music) {
+private fun FloatingHeader(frame: DriveFrame, compact: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        frame.guidance?.let { TurnBanner(it, frame.units, compact, Modifier.fillMaxWidth(), slim = true) }
+        StatusChip(frame.ui, frame.compact)
+        DriveNotice(frame, frame.compact)
+    }
+}
+
+// The music and full maps stay live; the compact one is a preview that opens full screen on tap.
+@Composable
+private fun MapPane(frame: DriveFrame, role: MapRole, shape: Shape, insets: WindowInsets, modifier: Modifier) {
+    val preview = role == MapRole.PREVIEW
+    Box((if (preview) modifier.dropIn(frame.mapDrop) else modifier).clip(shape)) {
+        DriveMap(frame, insets, Modifier.fillMaxSize())
+        if (preview) {
             Box(
                 Modifier.fillMaxSize()
                     .semantics { contentDescription = "Open map full screen" }
@@ -196,12 +214,14 @@ private fun MapPane(
             )
         }
         TopScrim(Modifier.align(Alignment.TopCenter))
-        FloatingHeader(frame, bannerCompact, Modifier.align(Alignment.TopCenter), under, top)
-        if (chip) ProgressChip(frame.ui, frame.units, Modifier.align(Alignment.BottomStart).padding(Space.m))
-        if (music) {
-            if (!frame.ui.following) RecenterButton(frame.actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(Space.s))
-        } else {
-            MapPill(frame, Modifier.align(Alignment.BottomEnd).padding(Space.s))
+        Box(Modifier.fillMaxSize().windowInsetsPadding(insets).padding(frame.margin)) {
+            // Composed first so the knob reaches Search and End before the rest of the screen.
+            MapControls(frame, role == MapRole.MUSIC, Modifier.align(Alignment.BottomEnd))
+            FloatingHeader(frame, compact = frame.compact || role == MapRole.FULL, Modifier.align(Alignment.TopStart))
+            Column(Modifier.align(Alignment.BottomStart).padding(bottom = Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                if (role == MapRole.FULL) SpeedChip(frame)
+                if (role == MapRole.FULL || (preview && frame.upright && frame.showCard)) ProgressChip(frame.ui, frame.units)
+            }
         }
     }
 }

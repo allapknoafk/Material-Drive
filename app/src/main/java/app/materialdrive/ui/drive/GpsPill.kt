@@ -59,10 +59,10 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
         ) {
             if (lost) {
                 Icon(Icons.Rounded.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("GPS lost", style = MaterialTheme.typography.labelLarge, color = warning.onCalm)
+                Text("GPS lost", style = MaterialTheme.typography.labelLarge, color = warning.onCalm, maxLines = 1, softWrap = false)
             } else {
                 WavySpinner(20.dp, warning.onCalm, animated)
-                Text("looking for GPS",style = MaterialTheme.typography.labelLarge, color = warning.onCalm)
+                Text("looking for GPS", style = MaterialTheme.typography.labelLarge, color = warning.onCalm, maxLines = 1, softWrap = false)
                 PulsingDots(warning.onCalm, animated)
             }
         }
