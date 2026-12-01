@@ -171,6 +171,7 @@ fun MapSurface(
         styleReady = false
         m.uiSettings.isAttributionEnabled = false // shown as text instead
         m.uiSettings.isLogoEnabled = false
+        m.uiSettings.isCompassEnabled = false
         m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             scaleLabels(style)
             if (styles.blackBackground) {

@@ -165,7 +165,7 @@ fun MusicPane(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Art(media, Modifier.heightIn(max = 160.dp).fillMaxHeight().aspectRatio(1f))
-                Column(Modifier.weight(1f)) { Titles(media, compact = true) }
+                Titles(media, compact = true, Modifier.weight(1f))
             }
         } else {
             Titles(media, compact = compact)
@@ -197,8 +197,8 @@ private fun MusicEmptyCard(empty: MusicEmpty, actions: DriveActions) {
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    if (empty == MusicEmpty.GRANT_ACCESS) "To show and control what's playing" else "Nothing is playing",
-                    style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    if (empty == MusicEmpty.GRANT_ACCESS) "To show what's playing" else "Nothing is playing",
+                    style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
             if (empty == MusicEmpty.GRANT_ACCESS) {
@@ -214,18 +214,20 @@ private fun MusicEmptyCard(empty: MusicEmpty, actions: DriveActions) {
 }
 
 @Composable
-private fun Titles(media: MediaState, compact: Boolean) {
-    Text(
-        media.title ?: "Nothing playing",
-        style = if (compact) MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp) else MaterialTheme.typography.headlineMedium,
-        maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-        if (media.title == null) subtitle(media) else media.artist ?: "",
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1, overflow = TextOverflow.Ellipsis,
-    )
+private fun Titles(media: MediaState, compact: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(
+            media.title ?: "Nothing playing",
+            style = if (compact) MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp) else MaterialTheme.typography.headlineMedium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            if (media.title == null) subtitle(media) else media.artist ?: "",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
