@@ -6,13 +6,16 @@ enum class OpenState { OPEN, CLOSED, UNKNOWN }
 
 private const val DAY_MINUTES = 24 * 60
 private val DAY_NAMES = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+private val WHITESPACE = Regex("\\s+")
+private val AROUND_COMMA = Regex("\\s*,\\s*")
+private val CLOCK = Regex("(\\d{1,2}):(\\d{2})")
 
 // Minutes from the start of the day; an end past 1440 runs into the next day.
 private typealias Interval = Pair<Int, Int>
 
-fun openState(spec: String?, at: LocalDateTime): OpenState {
-    if (spec.isNullOrBlank()) return OpenState.UNKNOWN
-    val week = parseWeek(spec) ?: return OpenState.UNKNOWN
+fun openState(hours: String?, at: LocalDateTime): OpenState {
+    if (hours.isNullOrBlank()) return OpenState.UNKNOWN
+    val week = parseWeek(hours) ?: return OpenState.UNKNOWN
     val day = at.dayOfWeek.ordinal
     val minute = at.hour * 60 + at.minute
     val today = week[day].any { minute >= it.first && minute < it.second }
@@ -20,10 +23,10 @@ fun openState(spec: String?, at: LocalDateTime): OpenState {
     return if (today || spill) OpenState.OPEN else OpenState.CLOSED
 }
 
-private fun parseWeek(spec: String): List<List<Interval>>? {
+private fun parseWeek(hours: String): List<List<Interval>>? {
     val week = MutableList(7) { emptyList<Interval>() }
-    for (rule in spec.split(';').map { it.trim() }.filter { it.isNotEmpty() }) {
-        val parts = rule.split(Regex("\\s+"))
+    for (rule in hours.replace(AROUND_COMMA, ",").split(';').map { it.trim() }.filter { it.isNotEmpty() }) {
+        val parts = rule.split(WHITESPACE)
         val days: List<Int>
         val times: String
         when {
@@ -68,7 +71,7 @@ private fun parseTimes(text: String): List<Interval>? {
 }
 
 private fun parseClock(text: String): Int? {
-    val m = Regex("(\\d{1,2}):(\\d{2})").matchEntire(text) ?: return null
+    val m = CLOCK.matchEntire(text) ?: return null
     val h = m.groupValues[1].toInt()
     val min = m.groupValues[2].toInt()
     if (min > 59 || h > 24 || (h == 24 && min != 0)) return null

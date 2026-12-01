@@ -32,5 +32,7 @@ fun placeSubtitle(place: NearbyPlace, state: OpenState, units: UnitSystem): Stri
         },
     ).joinToString(" · ")
 
+private val COMBINING_MARKS = Regex("\\p{M}+")
+
 private fun fold(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(COMBINING_MARKS, "").lowercase()

@@ -53,16 +53,29 @@ class OpeningHoursTest {
 
     @Test
     fun wrapping_day_range() {
-        val spec = "Sa-Mo 10:00-12:00"
-        assertEquals(OPEN, openState(spec, t(0, 11)))
-        assertEquals(OPEN, openState(spec, t(5, 11)))
-        assertEquals(CLOSED, openState(spec, t(2, 11)))
+        val wrapping = "Sa-Mo 10:00-12:00"
+        assertEquals(OPEN, openState(wrapping, t(0, 11)))
+        assertEquals(OPEN, openState(wrapping, t(5, 11)))
+        assertEquals(CLOSED, openState(wrapping, t(2, 11)))
     }
 
     @Test
     fun later_rule_replaces_earlier_for_its_day() {
         assertEquals(CLOSED, openState("Mo-Su 10:00-22:00; Tu off", t(1, 12)))
         assertEquals(OPEN, openState("Mo-Su 10:00-22:00; Tu off", t(0, 12)))
+    }
+
+    @Test
+    fun spill_belongs_to_its_start_day() {
+        assertEquals(OPEN, openState("Fr-Sa 18:00-02:00; Su off", t(6, 1)))
+    }
+
+    @Test
+    fun spaces_after_commas_are_accepted() {
+        assertEquals(OPEN, openState("Mo, We 11:00-14:00", t(2, 12)))
+        assertEquals(CLOSED, openState("Mo, We 11:00-14:00", t(1, 12)))
+        assertEquals(OPEN, openState("Mo-Fr 08:00-12:00, 13:00-18:00", t(0, 15)))
+        assertEquals(CLOSED, openState("Mo-Fr 08:00-12:00, 13:00-18:00", t(0, 12, 30)))
     }
 
     @Test
