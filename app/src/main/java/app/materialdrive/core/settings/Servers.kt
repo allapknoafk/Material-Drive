@@ -19,10 +19,13 @@ object Servers {
     fun search(s: Settings): String = clean(s.searchServer) ?: SEARCH
     fun places(s: Settings): String = clean(s.placesServer) ?: PLACES
     fun reviews(s: Settings): String = clean(s.reviewsServer) ?: REVIEWS
-    fun mapStyleLight(s: Settings): String = clean(s.mapStyleLight) ?: MAP_STYLE_LIGHT
+    fun mapStyleLight(s: Settings): String = customMapStyleLight(s) ?: MAP_STYLE_LIGHT
 
-    fun mapStyleDark(s: Settings): String =
-        clean(s.mapStyleDark) ?: clean(s.mapStyleLight) ?: MAP_STYLE_DARK
+    fun mapStyleDark(s: Settings): String = customMapStyleDark(s) ?: MAP_STYLE_DARK
+
+    fun customMapStyleLight(s: Settings): String? = clean(s.mapStyleLight)
+
+    fun customMapStyleDark(s: Settings): String? = clean(s.mapStyleDark) ?: clean(s.mapStyleLight)
 
     private fun clean(text: String): String? {
         val t = text.trim().trimEnd('/')

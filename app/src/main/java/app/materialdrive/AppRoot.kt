@@ -37,7 +37,8 @@ import app.materialdrive.core.handoff.handoffIntent
 import app.materialdrive.core.media.openNotificationAccessSettings
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.map.LocalMapStyles
-import app.materialdrive.core.map.MapStyles
+import app.materialdrive.core.map.LocalMarkerStyle
+import app.materialdrive.core.map.mapStylesFor
 import app.materialdrive.core.settings.Servers
 import app.materialdrive.core.settings.Settings
 import app.materialdrive.ui.drive.DriveActions
@@ -136,7 +137,8 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         CompositionLocalProvider(
             LocalHaptics provides haptics,
             LocalAnimated provides settings.animated,
-            LocalMapStyles provides MapStyles(Servers.mapStyleLight(settings), Servers.mapStyleDark(settings)),
+            LocalMapStyles provides mapStylesFor(settings),
+            LocalMarkerStyle provides settings.marker,
         ) {
         ScreenTransition(key = screen, animated = settings.animated, modifier = Modifier.fillMaxSize(), plays = ::shouldRippleScreen, solid = ::shouldStaySolid) { shown ->
         when (shown) {

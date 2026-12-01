@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -30,8 +29,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Route
-import app.materialdrive.core.settings.Servers
+import app.materialdrive.core.settings.MarkerStyle
 import app.materialdrive.ui.theme.routeLineColor
+import com.google.gson.JsonParser
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -40,6 +40,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.BackgroundLayer
 import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.SymbolLayer
@@ -50,10 +51,6 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
-
-data class MapStyles(val light: String = Servers.MAP_STYLE_LIGHT, val dark: String = Servers.MAP_STYLE_DARK)
-
-val LocalMapStyles = staticCompositionLocalOf { MapStyles() }
 
 const val MAP_ATTRIBUTION = "© OpenStreetMap contributors · © OpenMapTiles"
 
@@ -78,13 +75,14 @@ fun MapSurface(
     tilted: Boolean = false,
     following: Boolean = true,
     onUserPan: () -> Unit = {},
+    marker: MarkerStyle = LocalMarkerStyle.current,
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
     val routeColor = routeLineColor(colors, dark).toArgb()
     val carColor = colors.primary.toArgb()
-    val carRing = colors.onPrimary.toArgb()
+    val carDetail = colors.onPrimary.toArgb()
     val buildingColor = colors.surfaceContainerHighest.toArgb()
     val styles = LocalMapStyles.current
     val styleUrl = if (dark) styles.dark else styles.light
@@ -134,12 +132,16 @@ fun MapSurface(
         }
     }
 
-    LaunchedEffect(map, styleUrl, routeColor, carColor, carRing, buildingColor) {
+    LaunchedEffect(map, styleUrl, styles.blackBackground, marker, routeColor, carColor, carDetail, buildingColor) {
         val m = map ?: return@LaunchedEffect
         styleReady = false
         m.uiSettings.isAttributionEnabled = false // shown as text instead
         m.uiSettings.isLogoEnabled = false
         m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
+            scaleLabels(style)
+            if (styles.blackBackground) {
+                (style.getLayer("background") as? BackgroundLayer)?.setProperties(PropertyFactory.backgroundColor("#000000"))
+            }
             style.addSource(GeoJsonSource(ROUTE_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             style.addLayer(
                 LineLayer(ROUTE_LAYER, ROUTE_SOURCE).withProperties(
@@ -162,7 +164,7 @@ fun MapSurface(
             buildings.minZoom = 14f
             if (style.getLayer("building") != null) style.addLayerAbove(buildings, "building") else style.addLayerBelow(buildings, ROUTE_LAYER)
 
-            style.addImage(CAR_IMAGE, markerBitmap(body = carColor, arrow = carRing))
+            style.addImage(CAR_IMAGE, markerBitmap(marker, body = carColor, detail = carDetail))
             style.addSource(GeoJsonSource(CAR_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             style.addLayer(
                 SymbolLayer(CAR_LAYER, CAR_SOURCE).withProperties(
@@ -233,5 +235,18 @@ fun MapSurface(
                 .align(Alignment.BottomStart)
                 .padding(start = 8.dp, bottom = 4.dp),
         )
+    }
+}
+
+private fun scaleLabels(style: Style) {
+    for (layer in style.layers) {
+        if (layer !is SymbolLayer) continue
+        val size = layer.textSize
+        val scaled = when {
+            size.isNull -> continue
+            size.isExpression -> Expression.raw(scaleTextSize(JsonParser.parseString(size.expression.toString()), LABEL_SCALE).toString())
+            else -> Expression.literal((size.value ?: continue) * LABEL_SCALE)
+        }
+        layer.setProperties(PropertyFactory.textSize(scaled))
     }
 }
