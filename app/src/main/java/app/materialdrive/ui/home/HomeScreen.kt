@@ -25,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -38,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.map.HOME_ZOOM
 import app.materialdrive.core.map.MapSurface
+import app.materialdrive.core.map.fitPoints
 import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
@@ -114,17 +117,36 @@ fun HomeScreen(
         onUserPan = { lastGesture = System.currentTimeMillis() },
         onRecenter = { lastGesture = null },
     )
+    val filtered = remember(state.nearby, state.filter) { state.filtered }
+    // Only a new list fits; filtering or a new fix keeps the camera where it is.
+    val fit = remember(state.nearby) { fitPoints(state.position, state.nearby.map { it.at }) }
+    LaunchedEffect(fit) {
+        // Stop following so the next fix doesn't pull the camera back; Recenter resumes.
+        if (fit != null) lastGesture = System.currentTimeMillis()
+    }
     BackHandler(enabled = state.place != null || state.category != null) {
         if (state.place != null) actions.onClearPlace() else actions.onCloseNearby()
     }
+    val view = HomeView(state, settings, actions, map, filtered, fit)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            if (landscape) HomeLandscape(state, settings, actions, map) else HomePortrait(state, settings, actions, map)
+            if (landscape) HomeLandscape(view) else HomePortrait(view)
         }
     }
 }
 
 private class MapControl(val following: Boolean, val onUserPan: () -> Unit, val onRecenter: () -> Unit)
+
+private class HomeView(
+    val state: HomeUiState,
+    val settings: Settings,
+    val actions: HomeActions,
+    val map: MapControl,
+    val filtered: List<NearbyPlace>,
+    val fit: List<LatLon>?,
+)
+
+private val PillHeight = 56.dp
 
 private val HomeUiState.browsing: Boolean get() = place != null || category != null || results.isNotEmpty()
 
@@ -142,20 +164,27 @@ private fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) {
     }
 }
 
-private fun mapPins(state: HomeUiState): List<NearbyPlace> {
-    val list = if (state.category != null) state.filtered else emptyList()
+private fun mapPins(state: HomeUiState, filtered: List<NearbyPlace>): List<NearbyPlace> {
+    val list = if (state.category != null) filtered else emptyList()
     val place = state.place ?: return list
     return if (list.any { it.id == place.id }) list else list + place
 }
 
 @Composable
-private fun MapCard(state: HomeUiState, map: MapControl, actions: HomeActions, modifier: Modifier) {
+private fun MapCard(view: HomeView, modifier: Modifier) {
+    val state = view.state
+    val actions = view.actions
+    val map = view.map
+    val pins = mapPins(state, view.filtered)
+    // Lifted clear of the map attribution line at the bottom-left.
+    val pillBottom = Space.xl
     Box(modifier.clip(RoundedCornerShape(24.dp))) {
         MapSurface(
             state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM,
             following = map.following, onUserPan = map.onUserPan,
-            pins = mapPins(state), selectedPin = state.place?.id,
-            onPin = { id -> mapPins(state).firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
+            pins = pins, selectedPin = state.place?.id,
+            onPin = { id -> pins.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
+            fit = view.fit, fitBottomInset = PillHeight + pillBottom,
         )
         SearchField(
             value = state.query,
@@ -165,26 +194,32 @@ private fun MapCard(state: HomeUiState, map: MapControl, actions: HomeActions, m
                 if (state.category != null) actions.onCloseNearby()
                 actions.onSearch()
             },
-            height = 56.dp,
+            height = PillHeight,
             shadow = 3.dp,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Space.l),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = Space.l, end = Space.l, bottom = pillBottom),
         )
         if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.TopEnd).padding(Space.s))
     }
 }
 
 @Composable
-private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeActions, map: MapControl) {
+private fun HomePortrait(view: HomeView) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
     val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
     Column(Modifier.fillMaxSize().padding(margin), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Header(state, actions)
-        MapCard(state, map, actions, Modifier.weight(0.6f).fillMaxWidth())
+        MapCard(view, Modifier.weight(0.6f).fillMaxWidth())
         CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth())
         Column(
             (if (state.browsing) Modifier.weight(0.4f) else Modifier).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Space.s),
         ) {
-            Browse(state, settings, actions, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
+            Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
             PlaceArea(state, settings, actions)
         }
         Switches(settings, actions)
@@ -192,7 +227,10 @@ private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeAc
 }
 
 @Composable
-private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeActions, map: MapControl) {
+private fun HomeLandscape(view: HomeView) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
     val config = LocalConfiguration.current
     val margin = screenMargin(config.smallestScreenWidthDp)
     val compact = config.screenHeightDp < 520
@@ -218,11 +256,11 @@ private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeA
                 }
             }
             CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth())
-            Browse(state, settings, actions, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
+            Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
             PlaceArea(state, settings, actions)
             Switches(settings, actions)
         }
-        MapCard(state, map, actions, Modifier.weight(0.60f).fillMaxHeight())
+        MapCard(view, Modifier.weight(0.60f).fillMaxHeight())
     }
 }
 
@@ -246,12 +284,15 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
 }
 
 @Composable
-private fun Browse(state: HomeUiState, settings: Settings, actions: HomeActions, modifier: Modifier) {
+private fun Browse(view: HomeView, modifier: Modifier) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
     val place = state.place
     val error = state.error
     when {
         place != null -> PlaceDetails(place, state.reviews, settings.units, settings.mapApp, actions, actions.onDriveInStyle, modifier)
-        state.category != null -> NearbyList(state, settings.units, actions.onFilterChange, actions.onSelectNearby, modifier)
+        state.category != null -> NearbyList(state, settings.units, actions.onFilterChange, actions.onSelectNearby, modifier, view.filtered)
         state.results.isNotEmpty() -> Results(state.results, actions.onSelect, modifier)
         state.searching -> Hint("Searching…")
         error != null -> Hint(failureMessage(error))

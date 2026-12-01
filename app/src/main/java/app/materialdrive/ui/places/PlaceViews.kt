@@ -197,9 +197,9 @@ fun NearbyList(
     onFilter: (String) -> Unit,
     onSelect: (NearbyPlace) -> Unit,
     modifier: Modifier = Modifier,
+    rows: List<NearbyPlace> = state.filtered,
 ) {
     val label = state.category?.label?.lowercase() ?: "places"
-    val rows = state.filtered
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
         when {
             state.nearbyNeedsLocation -> Status("Waiting for your location")
@@ -369,7 +369,7 @@ private fun ReviewsBlock(reviews: ReviewsState, onWebSearch: () -> Unit) {
 }
 
 // The server returns at most 20, so 20 means "at least".
-private fun reviewsHeadline(summary: ReviewSummary): String {
+internal fun reviewsHeadline(summary: ReviewSummary): String {
     val count = when (summary.count) {
         1 -> "1 review"
         20 -> "20+ reviews"

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -39,6 +40,7 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -69,6 +71,7 @@ private const val PINS_LAYER = "md-pins-layer"
 private const val LOOK_AHEAD_FRACTION = 0.3f
 private const val TILT_DEGREES = 55.0
 private const val CAR_ICON_SCALE = 0.55f
+private const val FIT_PADDING_DP = 48
 
 @Composable
 fun MapSurface(
@@ -85,6 +88,8 @@ fun MapSurface(
     pins: List<NearbyPlace> = emptyList(),
     selectedPin: String? = null,
     onPin: (String) -> Unit = {},
+    fit: List<LatLon>? = null,
+    fitBottomInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -243,6 +248,26 @@ fun MapSurface(
             }
         }
         source.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    // Keyed on the points only, so a new list fits once and later fixes or theme changes leave the camera alone.
+    LaunchedEffect(map, fit) {
+        val m = map ?: return@LaunchedEffect
+        val points = fit ?: return@LaunchedEffect
+        val density = context.resources.displayMetrics.density
+        val pad = (FIT_PADDING_DP * density).toInt()
+        val bottom = pad + (fitBottomInset.value * density).toInt()
+        val target = if (points.size == 1) {
+            CameraPosition.Builder().target(LatLng(points[0].lat, points[0].lon)).zoom(zoom).build()
+        } else {
+            runCatching {
+                val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
+                m.getCameraForLatLngBounds(bounds, intArrayOf(pad, pad, pad, bottom))
+            }.getOrNull() ?: return@LaunchedEffect
+        }
+        m.setPadding(0, 0, 0, 0)
+        val camera = CameraPosition.Builder(target).zoom(minOf(target.zoom, zoom)).bearing(0.0).tilt(0.0).build()
+        m.animateCamera(CameraUpdateFactory.newCameraPosition(camera), 1000)
     }
 
     LaunchedEffect(styleReady, tilted) {
