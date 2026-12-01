@@ -150,6 +150,7 @@ fun MusicPanel(
         MapSurface(
             position = state.position, bearingDeg = state.bearingDeg, route = state.route, zoom = state.zoom,
             headingUp = state.headingUp, tilted = state.tilted,
+            following = state.following, onUserPan = actions.onUserPan,
             modifier = Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(24.dp)),
         )
         Column(

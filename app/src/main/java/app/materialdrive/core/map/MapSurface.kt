@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -75,6 +76,8 @@ fun MapSurface(
     zoom: Double = DEFAULT_ZOOM,
     headingUp: Boolean = true,
     tilted: Boolean = false,
+    following: Boolean = true,
+    onUserPan: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -122,6 +125,13 @@ fun MapSurface(
     DisposableEffect(mapView) {
         mapView.getMapAsync { map = it }
         onDispose { }
+    }
+
+    val panned by rememberUpdatedState(onUserPan)
+    LaunchedEffect(map) {
+        map?.addOnCameraMoveStartedListener { reason ->
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) panned()
+        }
     }
 
     LaunchedEffect(map, styleUrl, routeColor, carColor, carRing, buildingColor) {
@@ -187,7 +197,7 @@ fun MapSurface(
         )
     }
 
-    LaunchedEffect(styleReady, position, bearingDeg, zoom, headingUp, tilted) {
+    LaunchedEffect(styleReady, position, bearingDeg, zoom, headingUp, tilted, following) {
         val m = map ?: return@LaunchedEffect
         val style = m.style?.takeIf { styleReady } ?: return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(CAR_SOURCE) ?: return@LaunchedEffect
@@ -198,8 +208,9 @@ fun MapSurface(
         val car = Feature.fromGeometry(Point.fromLngLat(position.lon, position.lat))
         car.addNumberProperty("bearing", (bearingDeg ?: 0f).toDouble())
         source.setGeoJson(car)
-        val following = headingUp && bearingDeg != null
-        m.setPadding(0, if (following) (mapView.height * LOOK_AHEAD_FRACTION).toInt() else 0, 0, 0)
+        if (!following) return@LaunchedEffect
+        val lookAhead = headingUp && bearingDeg != null
+        m.setPadding(0, if (lookAhead) (mapView.height * LOOK_AHEAD_FRACTION).toInt() else 0, 0, 0)
         val camera = CameraPosition.Builder()
             .target(LatLng(position.lat, position.lon))
             .zoom(zoom)

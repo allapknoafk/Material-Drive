@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +56,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.map.MapSurface
+import app.materialdrive.core.map.shouldFollow
+import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.settings.MapApp
@@ -105,15 +108,31 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    var lastGesture by rememberSaveable { mutableStateOf<Long?>(null) }
+    val map = MapControl(
+        following = shouldFollow(lastGesture, System.currentTimeMillis(), autoResume = false),
+        onUserPan = { lastGesture = System.currentTimeMillis() },
+        onRecenter = { lastGesture = null },
+    )
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            if (landscape) HomeLandscape(state, settings, actions) else HomePortrait(state, settings, actions)
+            if (landscape) HomeLandscape(state, settings, actions, map) else HomePortrait(state, settings, actions, map)
         }
     }
 }
 
+private class MapControl(val following: Boolean, val onUserPan: () -> Unit, val onRecenter: () -> Unit)
+
 @Composable
-private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeActions) {
+private fun HomeMap(state: HomeUiState, map: MapControl, modifier: Modifier) {
+    Box(modifier) {
+        MapSurface(state.position, null, null, Modifier.fillMaxSize(), following = map.following, onUserPan = map.onUserPan)
+        if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+    }
+}
+
+@Composable
+private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeActions, map: MapControl) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val heroHeight = (maxHeight * 0.17f).coerceIn(130.dp, 240.dp)
         val mapHeight = (maxHeight * 0.38f).coerceIn(240.dp, 560.dp)
@@ -123,7 +142,7 @@ private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeAc
                 HeroCard(Modifier.fillMaxWidth().height(heroHeight))
                 DestinationRow(state, settings, actions)
                 Results(state, actions)
-                MapSurface(state.position, null, null, Modifier.fillMaxWidth().height(mapHeight).clip(RoundedCornerShape(20.dp)))
+                HomeMap(state, map, Modifier.fillMaxWidth().height(mapHeight).clip(RoundedCornerShape(20.dp)))
             }
             DriveInStyle(state, settings, actions)
             Switches(settings, actions)
@@ -132,7 +151,7 @@ private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeAc
 }
 
 @Composable
-private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeActions) {
+private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeActions, map: MapControl) {
     val compact = LocalConfiguration.current.screenHeightDp < 520
     Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Header(state, settings, actions)
@@ -150,7 +169,7 @@ private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeA
                 }
             }
             Column(Modifier.weight(0.60f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MapSurface(state.position, null, null, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)))
+                HomeMap(state, map, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)))
                 if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatCard("Speed", "${state.speed ?: "–"} ${speedLabel(settings.units)}", Modifier.weight(1f))
                     StatCard(

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.materialdrive.core.location.LocationSource
 import app.materialdrive.core.map.adjustZoom
 import app.materialdrive.core.map.nextHeading
+import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.core.media.MediaController
 import app.materialdrive.core.nav.ARRIVED_TEXT
 import app.materialdrive.core.nav.GuidanceEngine
@@ -46,6 +47,7 @@ class DriveViewModel(
     private val settings: SettingsStore,
     private val gate: RerouteGate,
     private val autosaveEveryMs: Long = 30_000,
+    private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(DriveUiState())
@@ -64,6 +66,7 @@ class DriveViewModel(
     private var arrivedSpoken = false
     private var quietJob: Job? = null
     private var quietSeconds = 0
+    private var lastGesture: Long? = null
 
     init {
         viewModelScope.launch { settings.settings.collect { current = it } }
@@ -83,6 +86,7 @@ class DriveViewModel(
         tracker.reset()
         _ui.update { DriveUiState(destination = destination, message = DriveMessage.NO_FIX, media = it.media) }
         quietSeconds = 0
+        lastGesture = null
         quietJob?.cancel()
         quietJob = viewModelScope.launch {
             while (true) {
@@ -90,6 +94,10 @@ class DriveViewModel(
                 quietSeconds++
                 if (quietSeconds >= GPS_QUIET_LIMIT_S && _ui.value.hasFix && !_ui.value.gpsLost) {
                     _ui.update { it.copy(gpsLost = true) }
+                }
+                if (!_ui.value.following && shouldFollow(lastGesture, now(), autoResume = true)) {
+                    lastGesture = null
+                    _ui.update { it.copy(following = true) }
                 }
             }
         }
@@ -133,6 +141,16 @@ class DriveViewModel(
     fun zoomOut() = _ui.update { it.copy(zoom = adjustZoom(it.zoom, -1.0)) }
     fun toggleHeadingUp() = _ui.update { it.copy(headingUp = !it.headingUp) }
     fun toggleTilt() = _ui.update { it.copy(tilted = !it.tilted) }
+
+    fun onUserPan() {
+        lastGesture = now()
+        _ui.update { it.copy(following = false) }
+    }
+
+    fun recenter() {
+        lastGesture = null
+        _ui.update { it.copy(following = true) }
+    }
 
     fun retryRoute() {
         val dest = destination ?: return

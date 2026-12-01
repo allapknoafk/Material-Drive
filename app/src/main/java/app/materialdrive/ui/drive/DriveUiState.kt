@@ -29,6 +29,7 @@ data class DriveUiState(
     val zoom: Double = DEFAULT_ZOOM,
     val headingUp: Boolean = true,
     val tilted: Boolean = false,
+    val following: Boolean = true,
     val overSpeed: Boolean = false,
     val gpsLost: Boolean = false,
     val dangerSpeed: Boolean = false,

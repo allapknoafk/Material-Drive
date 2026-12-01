@@ -92,6 +92,7 @@ import app.materialdrive.core.units.shortDistance
 import app.materialdrive.core.units.speedLabel
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
+import app.materialdrive.ui.components.MapButtonPill
 import app.materialdrive.ui.components.SpeedGauge
 import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.theme.DriveMotion
@@ -116,6 +117,8 @@ class DriveActions(
     val onZoomOut: () -> Unit = {},
     val onToggleHeading: () -> Unit = {},
     val onToggleTilt: () -> Unit = {},
+    val onUserPan: () -> Unit = {},
+    val onRecenter: () -> Unit = {},
 ) {
     companion object {
         val None = DriveActions({}, {}, {}, {}, {}, {}, {}, {})
@@ -149,13 +152,13 @@ fun DriveScreen(
             TopBar(ui, units, actions, compact)
             if (ui.panel == DrivePanel.MAP) {
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
-                    MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted)
+                    MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted, following = ui.following, onUserPan = actions.onUserPan)
                     Column(Modifier.align(Alignment.TopCenter).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ui.guidance?.takeIf { it.next != null }?.let { TurnBanner(it, units, compact = true, Modifier.fillMaxWidth()) }
                         ui.notice?.takeUnless { it.isGpsStatus() }?.let { Notice(it, actions.onRetryRoute, compact = true) }
                     }
                     ProgressChip(ui, units, Modifier.align(Alignment.BottomStart).padding(12.dp))
-                    ZoomButtons(actions.onZoomIn, actions.onZoomOut, ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                    MapButtonPill(ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut, ui.following, actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(12.dp))
                 }
             } else {
                 ui.guidance?.takeIf { it.next != null }?.let { g ->
@@ -394,7 +397,7 @@ private fun CompactPanel(
             }
         } else {
         Box(Modifier.weight(mapWeight).fillMaxSize().dropIn(mapDrop).clip(paneShape)) {
-            MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted)
+            MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted, following = ui.following, onUserPan = actions.onUserPan)
             Box(
                 Modifier.fillMaxSize()
                     .semantics { contentDescription = "Open map full screen" }
@@ -406,7 +409,7 @@ private fun CompactPanel(
                 contentDescription = "Open map full screen", style = DriveButtonStyle.Tonal,
                 height = 40.dp, width = 40.dp, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
             )
-            ZoomButtons(actions.onZoomIn, actions.onZoomOut, ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+            MapButtonPill(ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut, ui.following, actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
         }
         }
         Column(Modifier.weight(1f - mapWeight).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {

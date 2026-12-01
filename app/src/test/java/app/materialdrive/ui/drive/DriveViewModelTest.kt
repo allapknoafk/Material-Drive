@@ -64,7 +64,7 @@ class DriveViewModelTest {
         val vm = DriveViewModel(
             location = location, tracker = TripTracker(), tripStore = trips, routing = routing,
             voice = voice, media = media, settings = settingsStore,
-            gate = RerouteGate(now = { now }), autosaveEveryMs = 30_000,
+            gate = RerouteGate(now = { now }), autosaveEveryMs = 30_000, now = { now },
         )
         val ui get() = vm.ui.value
         init { rigs += this }
@@ -297,6 +297,30 @@ class DriveViewModelTest {
         assertEquals(DriveMessage.NO_GPS, vm.ui.value.message)
         assertFalse(vm.ui.value.hasFix)
         vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun panning_stops_following_and_recenter_resumes() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        assertTrue(r.ui.following)
+        r.vm.onUserPan()
+        assertFalse(r.ui.following)
+        r.vm.recenter()
+        assertTrue(r.ui.following)
+    }
+
+    @Test
+    fun following_resumes_15_seconds_after_the_last_pan() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.onUserPan()
+        r.now = 14_000
+        advanceTimeBy(14_000); runCurrent()
+        assertFalse(r.ui.following)
+        r.now = 15_000
+        advanceTimeBy(1_000); runCurrent()
+        assertTrue(r.ui.following)
     }
 
     @Test

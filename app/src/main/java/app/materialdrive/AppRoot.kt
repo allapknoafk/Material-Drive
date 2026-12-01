@@ -183,6 +183,8 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
                         onZoomOut = driveVm::zoomOut,
                         onToggleHeading = driveVm::toggleHeadingUp,
                         onToggleTilt = driveVm::toggleTilt,
+                        onUserPan = driveVm::onUserPan,
+                        onRecenter = driveVm::recenter,
                     ),
                 )
             }
