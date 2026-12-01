@@ -5,6 +5,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 object Servers {
     const val ROUTING = "https://api.openrouteservice.org"
     const val SEARCH = "https://nominatim.openstreetmap.org"
+    const val PLACES = "https://overpass-api.de/api/interpreter"
+    const val REVIEWS = "https://api.mangrove.reviews"
 
     const val MAP_STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty"
     const val MAP_STYLE_DARK = "https://tiles.openfreemap.org/styles/dark"
@@ -15,6 +17,8 @@ object Servers {
 
     fun routing(s: Settings): String = clean(s.routingServer) ?: ROUTING
     fun search(s: Settings): String = clean(s.searchServer) ?: SEARCH
+    fun places(s: Settings): String = clean(s.placesServer) ?: PLACES
+    fun reviews(s: Settings): String = clean(s.reviewsServer) ?: REVIEWS
     fun mapStyleLight(s: Settings): String = clean(s.mapStyleLight) ?: MAP_STYLE_LIGHT
 
     fun mapStyleDark(s: Settings): String =

@@ -44,4 +44,12 @@ class ServersTest {
         val dark = "https://tiles.example.org/dark.json"
         assertEquals(dark, Servers.mapStyleDark(Settings(mapStyleLight = light, mapStyleDark = dark)))
     }
+
+    @Test
+    fun places_and_reviews_use_custom_https_addresses_or_the_built_in_ones() {
+        assertEquals(Servers.PLACES, Servers.places(Settings()))
+        assertEquals("https://op.example.org/api/interpreter", Servers.places(Settings(placesServer = "https://op.example.org/api/interpreter/")))
+        assertEquals(Servers.REVIEWS, Servers.reviews(Settings()))
+        assertEquals(Servers.REVIEWS, Servers.reviews(Settings(reviewsServer = "http://insecure.example.org")))
+    }
 }

@@ -37,6 +37,17 @@ enum class ContrastLevel(val label: String) {
     HIGH("High"),
 }
 
+enum class UiStyle(val label: String) {
+    EXPRESSIVE("Expressive"),
+    MODERN("Modern"),
+}
+
+enum class MarkerStyle(val label: String) {
+    COOKIE("Cookie"),
+    CAR("Car"),
+    ARROW("Arrow"),
+}
+
 data class Settings(
     val orsKey: String = "",
     val units: UnitSystem = UnitSystem.MILES,
@@ -54,6 +65,10 @@ data class Settings(
     val searchServer: String = "",
     val mapStyleLight: String = "",
     val mapStyleDark: String = "",
+    val style: UiStyle = UiStyle.EXPRESSIVE,
+    val marker: MarkerStyle = MarkerStyle.COOKIE,
+    val placesServer: String = "",
+    val reviewsServer: String = "",
 )
 
 interface SettingsStore {
@@ -78,6 +93,10 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
     private val keySearchServer = stringPreferencesKey("search_server")
     private val keyMapStyleLight = stringPreferencesKey("map_style_light")
     private val keyMapStyleDark = stringPreferencesKey("map_style_dark")
+    private val keyStyle = stringPreferencesKey("ui_style")
+    private val keyMarker = stringPreferencesKey("marker")
+    private val keyPlacesServer = stringPreferencesKey("places_server")
+    private val keyReviewsServer = stringPreferencesKey("reviews_server")
 
     override val settings: Flow<Settings> = dataStore.data.map { p ->
         val d = Settings()
@@ -98,6 +117,10 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
             searchServer = p[keySearchServer] ?: d.searchServer,
             mapStyleLight = p[keyMapStyleLight] ?: d.mapStyleLight,
             mapStyleDark = p[keyMapStyleDark] ?: d.mapStyleDark,
+            style = p[keyStyle]?.let { runCatching { UiStyle.valueOf(it) }.getOrNull() } ?: d.style,
+            marker = p[keyMarker]?.let { runCatching { MarkerStyle.valueOf(it) }.getOrNull() } ?: d.marker,
+            placesServer = p[keyPlacesServer] ?: d.placesServer,
+            reviewsServer = p[keyReviewsServer] ?: d.reviewsServer,
         )
     }
 
@@ -109,6 +132,8 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
                 searchServer = it.searchServer.trim(),
                 mapStyleLight = it.mapStyleLight.trim(),
                 mapStyleDark = it.mapStyleDark.trim(),
+                placesServer = it.placesServer.trim(),
+                reviewsServer = it.reviewsServer.trim(),
             )
         }
         dataStore.edit { p ->
@@ -128,6 +153,10 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
             p[keySearchServer] = next.searchServer
             p[keyMapStyleLight] = next.mapStyleLight
             p[keyMapStyleDark] = next.mapStyleDark
+            p[keyStyle] = next.style.name
+            p[keyMarker] = next.marker.name
+            p[keyPlacesServer] = next.placesServer
+            p[keyReviewsServer] = next.reviewsServer
         }
     }
 }
