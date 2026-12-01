@@ -1,0 +1,1 @@
+There's a new Modern style next to the original, with light, dark and AMOLED themes. Drive mode now works upright on a phone, and you can browse nearby restaurants, cafés, gas and parking with opening hours and reviews, or search for a new destination during a drive. Also: a choice of location marker, CoMaps and OsmAnd for hand-off, and a recenter button.

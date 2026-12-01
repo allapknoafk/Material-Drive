@@ -17,21 +17,24 @@ If you'd rather finish a trip in another app, the destination can be handed off 
 - Settings, trips and lifetime miles are stored on the device only. Android backup is turned off for the app.
 - Your openrouteservice key stays on the device and is only sent to the routing server.
 
-The app makes three kinds of network requests, and you can point each one at your own server in Settings:
+The app makes five kinds of network requests, and you can point each one at your own server in Settings:
 
 | What | Default service | What it sees |
 | --- | --- | --- |
 | Map tiles | OpenFreeMap | The map area on screen |
 | Search | Nominatim (OpenStreetMap) | The text you search, only when you press search |
 | Directions | openrouteservice | Your start point and destination, and reroutes during a drive |
+| Nearby places | Overpass API (OpenStreetMap) | The area around you, only when you tap a category |
+| Reviews | Mangrove Reviews | The place you're looking at, only when you tap Reviews |
 
-Like any web request, each of these also sees your IP address.
+Like any web request, each of these also sees your IP address. When a place has no reviews, **Search the web for reviews** opens a DuckDuckGo search in your browser.
 
 **Permissions**
 
 - **Location:** speed, trip distance and navigation.
-- **Internet:** the three services above.
+- **Internet:** the five services above.
 - **Vibrate:** haptic feedback.
+- **Installed map apps:** the hand-off can see which of Organic Maps, CoMaps, OsmAnd and Google Maps are installed, so it opens the one you picked.
 - **Notification access (optional):** lets the app control the music app that's playing. The listener ignores notifications; Android just requires this access to read media sessions.
 
 Voice prompts use whatever text-to-speech engine is set on your phone. On many phones that's Google's, so pick another engine in Android's settings if you want to avoid it there too.
@@ -42,12 +45,15 @@ Voice prompts use whatever text-to-speech engine is set on your phone. On many p
 
 ## Features
 
-- **Home:** speed, trip, lifetime miles and destination search, plus a button to open the destination in another map app.
-- **Drive mode:** compact, music and full-screen map layouts. A wavy speed ring that moves faster as you do, and a map that turns with you, with a tilted 3D view.
+- **Two styles:** Expressive, the original, and Modern, a calmer look with a full-screen map and floating cards. Both come in light, dark or AMOLED black.
+- **Home:** speed, trip, lifetime miles and destination search, plus a button to open the destination in Organic Maps, CoMaps, OsmAnd, Google Maps or any other map app.
+- **Nearby:** restaurants, cafés, fast food, gas and parking around you, with opening hours, a search filter and reviews.
+- **Drive mode:** compact, music and full-screen map layouts, in landscape or upright on a phone. A wavy speed ring that moves faster as you do, and a map that turns with you, with a tilted 3D view. You can search for a new destination without ending the drive.
+- **Map:** pan around freely and tap recenter to follow the car again. The location marker can be a cookie, a car or an arrow.
 - **Navigation:** turn-by-turn with voice prompts, a look one step ahead, and automatic rerouting.
 - **Music:** play, pause, skip, progress and album art from whatever is playing.
 - **Warnings:** optional speed alert, a notice when GPS drops out, and a turn banner that stands out as the turn gets close.
-- **Look:** Mono, Ocean, Forest, Sunset, Rose or your wallpaper's color, in light, dark or AMOLED black. Animations and haptics can be turned off.
+- **Look:** Mono, Ocean, Forest, Sunset, Rose or your wallpaper's color in Expressive. Animations and haptics can be turned off.
 
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="49%"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="49%">
 
@@ -74,7 +80,7 @@ There's also a Demo drive in Settings that replays a scripted trip, for trying t
 
 Needs JDK 17+ and the Android SDK with platform 36. Notes on versions and building on arm64 Linux are in [docs/building.md](docs/building.md).
 
-Tested on a Galaxy S26 Ultra running Android 17, plus 267 unit tests covering guidance, rerouting, warnings and trip tracking.
+Tested on a Galaxy S26 Ultra running Android 17, plus 434 unit tests covering guidance, rerouting, warnings and trip tracking.
 
 ## Verify
 

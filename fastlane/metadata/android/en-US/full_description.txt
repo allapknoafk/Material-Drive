@@ -4,11 +4,14 @@ I developed Material Drive because I wanted a fully functional navigation dashbo
 
 <b>What it does</b>
 <ul>
-<li><b>Home:</b> Shows speed, trip, lifetime miles, and a destination search. It has a button to link you to another map app.</li>
-<li><b>Drive mode:</b> A compact view, a music view and a full-screen map view. A wavy speed ring moves faster as you do, with odometer style digits in the middle. The map faces your direction, with a button for a tilted 3D view.</li>
+<li><b>Two styles:</b> Expressive, the original, and Modern, a calmer look with a full-screen map and floating cards. Both come in light, dark or AMOLED.</li>
+<li><b>Home:</b> Shows speed, trip, lifetime miles, and a destination search. It has a button to open the destination in Organic Maps, CoMaps, OsmAnd, Google Maps or any other map app.</li>
+<li><b>Nearby:</b> Restaurants, cafés, fast food, gas and parking around you, with opening hours, a search filter and reviews.</li>
+<li><b>Drive mode:</b> A compact view, a music view and a full-screen map view, in landscape or upright on a phone. A wavy speed ring moves faster as you do, with odometer style digits in the middle. The map faces your direction, with a button for a tilted 3D view. You can search for a new destination without ending the drive.</li>
+<li><b>Map:</b> Pan around freely and tap recenter to follow the car again. The location marker can be a cookie, a car or an arrow.</li>
 <li><b>Music:</b> Play, pause, skip, a progress bar, and album art from the music app that is playing.</li>
 <li><b>Warnings:</b> An optional speed alert, a notice when the GPS goes quiet, and a turn banner that stands out as the turn gets close.</li>
-<li><b>Look and feel:</b> Colorways (Mono, Ocean, Forest, Sunset, Rose, and Wallpaper), dark mode, AMOLED, spring motion, button jiggle and haptics. Animations can be switched off.</li>
+<li><b>Look and feel:</b> Colorways in Expressive (Mono, Ocean, Forest, Sunset, Rose, and Wallpaper), spring motion, button jiggle and haptics. Animations can be switched off.</li>
 </ul>
 
 <b>Privacy</b>
@@ -19,4 +22,4 @@ I developed Material Drive because I wanted a fully functional navigation dashbo
 </ul>
 
 <b>Services</b>
-Map tiles from OpenFreeMap (OpenStreetMap data), search from Nominatim, and routing from openrouteservice with your own free key. Your key stays on the device. You can point each one at your own server in Settings.
+Map tiles from OpenFreeMap (OpenStreetMap data), search from Nominatim, routing from openrouteservice with your own free key, nearby places from the Overpass API, and reviews from Mangrove Reviews. Your key stays on the device. You can point each one at your own server in Settings.
