@@ -10,9 +10,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
+import app.materialdrive.ui.components.MapPillItemSize
 import app.materialdrive.ui.theme.Space
 
 enum class MapButton { SEARCH, END, COMPACT, EXPAND }
@@ -22,8 +22,6 @@ fun driveMapButtons(panel: DrivePanel): List<MapButton> = when (panel) {
     DrivePanel.COMPACT -> listOf(MapButton.SEARCH, MapButton.END, MapButton.EXPAND)
     DrivePanel.STATS -> emptyList()
 }
-
-private val RoundSize = 48.dp
 
 @Composable
 internal fun DriveMapButtons(frame: DriveFrame, modifier: Modifier = Modifier) {
@@ -44,6 +42,6 @@ internal fun DriveMapButtons(frame: DriveFrame, modifier: Modifier = Modifier) {
 private fun RoundButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     DriveButton(
         onClick = onClick, icon = icon, contentDescription = description,
-        style = DriveButtonStyle.Tonal, height = RoundSize, width = RoundSize,
+        style = DriveButtonStyle.Tonal, height = MapPillItemSize, width = MapPillItemSize,
     )
 }

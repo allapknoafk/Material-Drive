@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -46,6 +47,7 @@ import app.materialdrive.core.units.shortDistance
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
 import app.materialdrive.ui.components.MapButtonPill
+import app.materialdrive.ui.components.MapPillItemSize
 import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.ui.components.SpeedGauge
 import app.materialdrive.ui.components.knobFocus
@@ -54,6 +56,7 @@ import kotlin.math.ceil
 
 private val MapCorner = 24.dp
 private val OpenButtonSize = 40.dp
+private val TurnCardMaxWidth = 480.dp
 private const val MUSIC_WEIGHT = 0.5f
 
 private enum class MapRole { FULL, PREVIEW, MUSIC }
@@ -193,9 +196,10 @@ private fun MapControls(frame: DriveFrame, music: Boolean, modifier: Modifier) {
 @Composable
 private fun FloatingHeader(frame: DriveFrame, compact: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        frame.guidance?.let { TurnBanner(it, frame.units, compact, Modifier.fillMaxWidth(), slim = true) }
+        frame.guidance?.let { TurnBanner(it, frame.units, compact, Modifier.widthIn(max = TurnCardMaxWidth).fillMaxWidth(), slim = true) }
         StatusChip(frame.ui, frame.compact)
-        DriveNotice(frame, frame.compact)
+        // The notice can reach down to the map buttons, so it leaves them a lane on the right.
+        DriveNotice(frame, frame.compact, Modifier.padding(end = MapPillItemSize + Space.s).widthIn(max = TurnCardMaxWidth))
     }
 }
 

@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.ui.theme.LocalUiStyle
 
-private val ItemSize = 40.dp
+val MapPillItemSize = 48.dp
 
 @Composable
 fun MapButtonPill(
@@ -56,7 +56,7 @@ fun MapButtonPill(
             contentColor = if (modern) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
             shadowElevation = if (modern) 4.dp else 0.dp,
         ) {
-            Column(Modifier.width(ItemSize)) {
+            Column(Modifier.width(MapPillItemSize)) {
                 PillItem(
                     icon = if (headingUp) Icons.Rounded.Navigation else Icons.Rounded.North,
                     description = if (headingUp) "Map follows your direction. Tap for north up" else "North up. Tap to follow your direction",
@@ -81,7 +81,7 @@ fun MapButtonPill(
 fun RecenterButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     DriveButton(
         onClick = onClick, icon = Icons.Rounded.MyLocation, contentDescription = "Recenter",
-        style = DriveButtonStyle.Tonal, height = ItemSize, width = ItemSize, modifier = modifier,
+        style = DriveButtonStyle.Tonal, height = MapPillItemSize, width = MapPillItemSize, modifier = modifier,
     )
 }
 
@@ -97,10 +97,10 @@ private fun PillItem(icon: ImageVector, description: String, active: Boolean, on
     }
     Box(
         Modifier
-            .size(ItemSize)
+            .size(MapPillItemSize)
             .then(jiggler.modifier)
             .clip(CircleShape)
-            .knobFocus(ItemSize / 2)
+            .knobFocus(MapPillItemSize / 2)
             .clickable(interactionSource = jiggler.source, indication = ripple(), role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

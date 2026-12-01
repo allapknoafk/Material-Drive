@@ -376,7 +376,7 @@ private fun maneuverIcon(type: ManeuverType): ImageVector = when (type) {
 }
 
 @Composable
-internal fun DriveNotice(frame: DriveFrame, compact: Boolean) {
+internal fun DriveNotice(frame: DriveFrame, compact: Boolean, modifier: Modifier = Modifier) {
     val message = frame.ui.notice?.takeUnless { it.isGpsStatus() } ?: return
     val retryable = message in setOf(DriveMessage.NO_ROUTE, DriveMessage.NO_INTERNET, DriveMessage.RATE_LIMITED)
     val warning = LocalSemantic.current
@@ -384,7 +384,7 @@ internal fun DriveNotice(frame: DriveFrame, compact: Boolean) {
         shape = RoundedCornerShape(16.dp),
         color = warning.warningContainer,
         contentColor = warning.onWarningContainer,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             Modifier.padding(start = Space.l, end = Space.s, top = Space.xs, bottom = Space.xs),
