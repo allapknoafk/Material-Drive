@@ -316,6 +316,7 @@ fun MapSurface(
         Text(
             text = MAP_ATTRIBUTION,
             fontSize = 10.sp,
+            lineHeight = 12.sp,
             color = colors.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.BottomStart)

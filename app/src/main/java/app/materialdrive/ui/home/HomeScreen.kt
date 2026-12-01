@@ -120,9 +120,11 @@ fun HomeScreen(
     val filtered = remember(state.nearby, state.filter) { state.filtered }
     // Only a new list fits; filtering or a new fix keeps the camera where it is.
     val fit = remember(state.nearby) { fitPoints(state.position, state.nearby.map { it.at }) }
+    var hadFit by remember { mutableStateOf(false) }
     LaunchedEffect(fit) {
-        // Stop following so the next fix doesn't pull the camera back; Recenter resumes.
-        if (fit != null) lastGesture = System.currentTimeMillis()
+        // A fit pauses following so the next fix doesn't pull the camera back; closing the list resumes it.
+        if (fit != null) lastGesture = System.currentTimeMillis() else if (hadFit) lastGesture = null
+        hadFit = fit != null
     }
     BackHandler(enabled = state.place != null || state.category != null) {
         if (state.place != null) actions.onClearPlace() else actions.onCloseNearby()
