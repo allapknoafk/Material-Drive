@@ -3,6 +3,9 @@ package app.materialdrive.core.nav
 import app.materialdrive.core.net.await
 import app.materialdrive.core.settings.Servers
 import java.io.IOException
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,11 +32,12 @@ class NominatimGeocoder(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<Place>>?) = size > MAX_CACHED
     }
 
-    override suspend fun search(query: String): SearchResult {
+    override suspend fun search(query: String, near: LatLon?): SearchResult {
         val text = query.trim().lowercase()
         if (text.isEmpty()) return SearchResult.Ok(emptyList())
         val base = baseUrl()
-        val key = "$base|$text"
+        val viewbox = near?.let { viewboxAround(it) }
+        val key = "$base|$text|${viewbox.orEmpty()}"
 
         return mutex.withLock {
             cache[key]?.let { return@withLock SearchResult.Ok(it) }
@@ -49,6 +53,13 @@ class NominatimGeocoder(
                 ?.addQueryParameter("q", query.trim())
                 ?.addQueryParameter("format", "jsonv2")
                 ?.addQueryParameter("limit", limit.toString())
+                ?.apply {
+                    if (viewbox != null) {
+                        addQueryParameter("viewbox", viewbox)
+                        // 0 only ranks nearby hits higher; a distant place is still found
+                        addQueryParameter("bounded", "0")
+                    }
+                }
                 ?.build()
                 ?: return@withLock SearchResult.Failure(RouteFailure.OTHER)
             val request = Request.Builder().url(url).header("User-Agent", userAgent).build()
@@ -88,6 +99,15 @@ class NominatimGeocoder(
         val json = Json { ignoreUnknownKeys = true }
     }
 }
+
+fun viewboxAround(at: LatLon, km: Double = 30.0): String {
+    val dLat = km / KM_PER_DEGREE
+    val dLon = dLat / cos(at.lat * PI / 180)
+    fun f(v: Double) = String.format(Locale.US, "%.4f", v)
+    return "${f(at.lon - dLon)},${f(at.lat + dLat)},${f(at.lon + dLon)},${f(at.lat - dLat)}"
+}
+
+private const val KM_PER_DEGREE = 111.32
 
 @Serializable
 private class NominatimHit(

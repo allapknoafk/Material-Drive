@@ -20,7 +20,10 @@ class MainActivity : ComponentActivity() {
     private val homeVm: HomeViewModel by viewModels {
         viewModelFactory {
             initializer {
-                HomeViewModel(container.geocoder, container.location, container.tripStore, container.media, container.settings)
+                HomeViewModel(
+                    container.geocoder, container.location, container.tripStore, container.media, container.settings,
+                    container.places, container.reviews,
+                )
             }
         }
     }

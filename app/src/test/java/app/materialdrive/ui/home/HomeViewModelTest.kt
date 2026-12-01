@@ -5,6 +5,13 @@ import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.nav.SearchResult
+import app.materialdrive.core.places.NearbyPlace
+import app.materialdrive.core.places.PlaceCategory
+import app.materialdrive.core.places.PlacesClient
+import app.materialdrive.core.places.PlacesResult
+import app.materialdrive.core.places.ReviewSummary
+import app.materialdrive.core.places.ReviewsClient
+import app.materialdrive.core.places.ReviewsResult
 import app.materialdrive.core.trip.TripSnapshot
 import app.materialdrive.fakes.FakeLocationSource
 import app.materialdrive.fakes.FakeMedia
@@ -12,6 +19,7 @@ import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.TestRoute
 import app.materialdrive.fakes.ThrowingLocationSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,21 +44,53 @@ class HomeViewModelTest {
 
     private class FakeGeocoder(var result: SearchResult) : Geocoder {
         val queries = mutableListOf<String>()
-        override suspend fun search(query: String): SearchResult {
+        val nears = mutableListOf<LatLon?>()
+        override suspend fun search(query: String, near: LatLon?): SearchResult {
             queries += query
+            nears += near
             return result
         }
     }
+
+    private class FakePlacesClient(var result: PlacesResult) : PlacesClient {
+        val calls = mutableListOf<Pair<PlaceCategory, LatLon>>()
+        override suspend fun nearby(category: PlaceCategory, at: LatLon): PlacesResult {
+            calls += category to at
+            return result
+        }
+    }
+
+    private class FakeReviewsClient(var result: ReviewsResult) : ReviewsClient {
+        val calls = mutableListOf<NearbyPlace>()
+        val gate = CompletableDeferred<Unit>()
+        override suspend fun reviews(place: NearbyPlace): ReviewsResult {
+            calls += place
+            gate.await()
+            return result
+        }
+    }
+
+    private fun nearbyPlace(id: String, name: String, cuisine: String? = null) = NearbyPlace(
+        id = id, name = name, at = LatLon(39.80, -89.60), category = PlaceCategory.RESTAURANT,
+        cuisine = cuisine, openingHours = null, phone = null, website = null, address = null,
+        wheelchair = null, vegetarian = null, takeaway = null, outdoorSeating = null, distanceM = 400.0,
+    )
+
+    private val luigi = nearbyPlace("node/1", "Luigi's", "italian")
+    private val taqueria = nearbyPlace("node/2", "La Taquería", "mexican")
+    private val summary = ReviewSummary(4.5, 2, emptyList())
 
     private val main = Place("Main Street, Springfield", LatLon(39.78, -89.65))
     private val oak = Place("Oak Avenue, Springfield", LatLon(39.79, -89.66))
 
     private class Rig(result: SearchResult) {
         val geocoder = FakeGeocoder(result)
+        val places = FakePlacesClient(PlacesResult.Ok(emptyList()))
+        val reviews = FakeReviewsClient(ReviewsResult.Ok(ReviewSummary(null, 0, emptyList())))
         val location = FakeLocationSource()
         val trips = FakeTripStore()
         val media = FakeMedia()
-        val vm = HomeViewModel(geocoder, location, trips, media, FakeSettingsStore())
+        val vm = HomeViewModel(geocoder, location, trips, media, FakeSettingsStore(), places, reviews)
         val ui get() = vm.ui.value
     }
 
@@ -154,6 +194,7 @@ class HomeViewModelTest {
             FakeGeocoder(SearchResult.Ok(emptyList())),
             ThrowingLocationSource(IllegalArgumentException("provider doesn't exist: gps")),
             FakeTripStore(), FakeMedia(), FakeSettingsStore(),
+            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)),
         )
         vm.startPreview(); runCurrent()
         assertNull(vm.ui.value.position)
@@ -167,5 +208,144 @@ class HomeViewModelTest {
         r.vm.startPreview(); runCurrent()
         assertEquals(160_934.4, r.ui.lifetimeMeters, 0.01)
         assertEquals(5000.0, r.ui.lastTrip!!.distanceM, 0.0)
+    }
+
+    private fun Rig.withPosition() {
+        location.lastKnown = LatLon(39.78, -89.65)
+        vm.startPreview(); dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun opening_a_category_loads_places_for_the_current_position() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Ok(listOf(luigi, taqueria))
+        r.withPosition()
+        r.vm.openCategory(PlaceCategory.CAFE)
+        assertTrue(r.ui.nearbyLoading)
+        runCurrent()
+        assertEquals(listOf(PlaceCategory.CAFE to LatLon(39.78, -89.65)), r.places.calls)
+        assertEquals(PlaceCategory.CAFE, r.ui.category)
+        assertEquals(listOf(luigi, taqueria), r.ui.nearby)
+        assertTrue(!r.ui.nearbyLoading)
+        assertNull(r.ui.nearbyError)
+    }
+
+    @Test
+    fun without_a_position_nearby_waits_for_location_and_sends_nothing() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.openCategory(PlaceCategory.FUEL); runCurrent()
+        assertTrue(r.ui.nearbyNeedsLocation)
+        assertTrue(!r.ui.nearbyLoading)
+        assertEquals(0, r.places.calls.size)
+    }
+
+    @Test
+    fun a_first_fix_starts_the_waiting_search() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Ok(listOf(luigi))
+        r.vm.startPreview(); runCurrent()
+        r.vm.openCategory(PlaceCategory.FUEL); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        assertEquals(1, r.places.calls.size)
+        assertTrue(!r.ui.nearbyNeedsLocation)
+        assertEquals(listOf(luigi), r.ui.nearby)
+    }
+
+    @Test
+    fun the_filter_narrows_the_list_locally() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Ok(listOf(luigi, taqueria))
+        r.withPosition()
+        r.vm.openCategory(PlaceCategory.RESTAURANT); runCurrent()
+        r.vm.onFilterChange("taqueria")
+        assertEquals(listOf(taqueria), r.ui.filtered)
+        r.vm.onFilterChange("ITAL")
+        assertEquals(listOf(luigi), r.ui.filtered)
+        r.vm.onFilterChange("")
+        assertEquals(listOf(luigi, taqueria), r.ui.filtered)
+        assertEquals(1, r.places.calls.size)
+    }
+
+    @Test
+    fun selecting_a_place_makes_it_the_destination() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.selectNearby(luigi)
+        assertEquals(luigi, r.ui.place)
+        assertEquals(Place("Luigi's", luigi.at), r.ui.selected)
+        assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
+    fun reviews_load_on_request() = runTest(dispatcher) {
+        val r = rig()
+        r.reviews.result = ReviewsResult.Ok(summary)
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        assertEquals(ReviewsState.Loading, r.ui.reviews)
+        r.reviews.gate.complete(Unit); runCurrent()
+        assertEquals(ReviewsState.Loaded(summary), r.ui.reviews)
+        assertEquals(listOf(luigi), r.reviews.calls)
+    }
+
+    @Test
+    fun a_failed_reviews_request_is_shown() = runTest(dispatcher) {
+        val r = rig()
+        r.reviews.result = ReviewsResult.Failure(RouteFailure.NETWORK)
+        r.reviews.gate.complete(Unit)
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        assertEquals(ReviewsState.Failed(RouteFailure.NETWORK), r.ui.reviews)
+    }
+
+    @Test
+    fun picking_another_place_drops_the_pending_reviews() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        r.vm.selectNearby(taqueria)
+        r.reviews.gate.complete(Unit); runCurrent()
+        assertEquals(taqueria, r.ui.place)
+        assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
+    fun nearby_failures_are_shown() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Failure(RouteFailure.RATE_LIMITED)
+        r.withPosition()
+        r.vm.openCategory(PlaceCategory.PARKING); runCurrent()
+        assertEquals(RouteFailure.RATE_LIMITED, r.ui.nearbyError)
+        assertTrue(r.ui.nearby.isEmpty())
+        assertTrue(!r.ui.nearbyLoading)
+    }
+
+    @Test
+    fun search_is_biased_to_the_current_position() = runTest(dispatcher) {
+        val r = rig()
+        r.withPosition()
+        r.vm.onQueryChange("main"); r.vm.search(); runCurrent()
+        assertEquals(listOf<LatLon?>(LatLon(39.78, -89.65)), r.geocoder.nears)
+    }
+
+    @Test
+    fun search_without_a_position_is_not_biased() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.onQueryChange("main"); r.vm.search(); runCurrent()
+        assertEquals(listOf<LatLon?>(null), r.geocoder.nears)
+    }
+
+    @Test
+    fun closing_nearby_clears_results_and_filter() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Ok(listOf(luigi, taqueria))
+        r.withPosition()
+        r.vm.openCategory(PlaceCategory.RESTAURANT); runCurrent()
+        r.vm.onFilterChange("lui")
+        r.vm.closeNearby()
+        assertNull(r.ui.category)
+        assertTrue(r.ui.nearby.isEmpty())
+        assertEquals("", r.ui.filter)
+        assertNull(r.ui.nearbyError)
+        assertTrue(!r.ui.nearbyNeedsLocation)
     }
 }

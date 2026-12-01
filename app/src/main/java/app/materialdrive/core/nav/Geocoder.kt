@@ -8,5 +8,5 @@ sealed interface SearchResult {
 }
 
 interface Geocoder {
-    suspend fun search(query: String): SearchResult
+    suspend fun search(query: String, near: LatLon? = null): SearchResult
 }
