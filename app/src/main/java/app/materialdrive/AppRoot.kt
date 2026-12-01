@@ -59,6 +59,7 @@ import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeScreen
 import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.HomeViewModel
+import app.materialdrive.ui.modern.ModernDrive
 import app.materialdrive.ui.modern.ModernHome
 import app.materialdrive.ui.places.DriveSearchSheet
 import app.materialdrive.ui.settings.SettingsScreen
@@ -206,30 +207,35 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
             Screen.DRIVE -> {
                 val ui by driveVm.ui.collectAsStateWithLifecycle()
                 var searching by rememberSaveable { mutableStateOf(false) }
+                val driveActions = DriveActions(
+                    onPanel = driveVm::setPanel,
+                    onEnd = ::leaveDrive,
+                    onPlay = driveVm::play, onPause = driveVm::pause, onNext = driveVm::next, onPrevious = driveVm::previous,
+                    onGrantMusicAccess = { openNotificationAccessSettings(context) },
+                    onRetryRoute = driveVm::retryRoute,
+                    onZoomIn = driveVm::zoomIn,
+                    onZoomOut = driveVm::zoomOut,
+                    onToggleHeading = driveVm::toggleHeadingUp,
+                    onToggleTilt = driveVm::toggleTilt,
+                    onUserPan = driveVm::onUserPan,
+                    onRecenter = driveVm::recenter,
+                    onSearch = {
+                        ui.position?.let(homeVm::setPosition)
+                        searching = true
+                    },
+                )
                 Box(Modifier.fillMaxSize()) {
-                    DriveScreen(
-                        ui = ui,
-                        units = settings.units,
-                        animated = settings.animated,
-                        driveView = settings.driveView,
-                        actions = DriveActions(
-                            onPanel = driveVm::setPanel,
-                            onEnd = ::leaveDrive,
-                            onPlay = driveVm::play, onPause = driveVm::pause, onNext = driveVm::next, onPrevious = driveVm::previous,
-                            onGrantMusicAccess = { openNotificationAccessSettings(context) },
-                            onRetryRoute = driveVm::retryRoute,
-                            onZoomIn = driveVm::zoomIn,
-                            onZoomOut = driveVm::zoomOut,
-                            onToggleHeading = driveVm::toggleHeadingUp,
-                            onToggleTilt = driveVm::toggleTilt,
-                            onUserPan = driveVm::onUserPan,
-                            onRecenter = driveVm::recenter,
-                            onSearch = {
-                                ui.position?.let(homeVm::setPosition)
-                                searching = true
-                            },
-                        ),
-                    )
+                    if (settings.style == UiStyle.MODERN) {
+                        ModernDrive(ui = ui, units = settings.units, actions = driveActions, marker = settings.marker)
+                    } else {
+                        DriveScreen(
+                            ui = ui,
+                            units = settings.units,
+                            animated = settings.animated,
+                            driveView = settings.driveView,
+                            actions = driveActions,
+                        )
+                    }
                     val home by homeVm.ui.collectAsStateWithLifecycle()
                     DriveSearchSheet(
                         open = searching,

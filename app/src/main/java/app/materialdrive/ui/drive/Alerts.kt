@@ -49,3 +49,5 @@ fun convertSpeedAlert(value: Int, from: UnitSystem, to: UnitSystem): Int {
 }
 
 fun DriveMessage.isGpsStatus(): Boolean = this == DriveMessage.NO_FIX || this == DriveMessage.GPS_LOST
+
+fun DriveMessage.isRetryable(): Boolean = this == DriveMessage.NO_ROUTE || this == DriveMessage.NO_INTERNET || this == DriveMessage.RATE_LIMITED

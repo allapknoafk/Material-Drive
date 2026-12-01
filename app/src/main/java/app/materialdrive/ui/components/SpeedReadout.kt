@@ -59,7 +59,7 @@ fun SpeedReadout(
                     Text(
                         speedLabel(units),
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = unitSize, lineHeight = unitSize),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

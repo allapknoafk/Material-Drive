@@ -43,17 +43,19 @@ import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.theme.LocalThemeMode
 import app.materialdrive.ui.theme.Space
 
-private val CardCorner = 16.dp
-private val CardShadow = 4.dp
+internal val CardCorner = 16.dp
+internal val CardShadow = 4.dp
 private const val SHEET_MS = 180
 
 fun glassAlpha(mode: ThemeMode): Float = if (mode == ThemeMode.AMOLED) 0.90f else 0.92f
+
+internal fun glassHairline(mode: ThemeMode): Color = Color.White.copy(alpha = if (mode == ThemeMode.LIGHT) 0.60f else 0.18f)
 
 @Composable
 fun ModernCard(modifier: Modifier = Modifier, glass: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val mode = LocalThemeMode.current
     val alpha by animateFloatAsState(if (glass) glassAlpha(mode) else 1f, tween(SHEET_MS), label = "glass")
-    val hairline = Color.White.copy(alpha = if (mode == ThemeMode.LIGHT) 0.60f else 0.18f)
+    val hairline = glassHairline(mode)
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(CardCorner),

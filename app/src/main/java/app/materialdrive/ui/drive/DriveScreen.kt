@@ -361,7 +361,7 @@ private fun ThenLine(state: GuidanceState, units: UnitSystem, destination: Strin
     )
 }
 
-private fun maneuverIcon(type: ManeuverType): ImageVector = when (type) {
+internal fun maneuverIcon(type: ManeuverType): ImageVector = when (type) {
     ManeuverType.TURN_LEFT -> Icons.Rounded.TurnLeft
     ManeuverType.TURN_RIGHT -> Icons.Rounded.TurnRight
     ManeuverType.SLIGHT_LEFT -> Icons.Rounded.TurnSlightLeft
@@ -378,7 +378,7 @@ private fun maneuverIcon(type: ManeuverType): ImageVector = when (type) {
 @Composable
 internal fun DriveNotice(frame: DriveFrame, compact: Boolean, modifier: Modifier = Modifier) {
     val message = frame.ui.notice?.takeUnless { it.isGpsStatus() } ?: return
-    val retryable = message in setOf(DriveMessage.NO_ROUTE, DriveMessage.NO_INTERNET, DriveMessage.RATE_LIMITED)
+    val retryable = message.isRetryable()
     val warning = LocalSemantic.current
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -402,7 +402,7 @@ internal fun DriveNotice(frame: DriveFrame, compact: Boolean, modifier: Modifier
     }
 }
 
-private fun noticeText(message: DriveMessage) = when (message) {
+internal fun noticeText(message: DriveMessage) = when (message) {
     DriveMessage.GPS_LOST -> "GPS signal lost. Showing your last position."
     DriveMessage.NO_FIX -> "Looking for GPS…"
     DriveMessage.NO_KEY -> "Add your openrouteservice key in Settings to get directions."
