@@ -2,7 +2,6 @@ package app.materialdrive.ui.home
 
 import app.materialdrive.core.nav.Geocoder
 import app.materialdrive.core.nav.LatLon
-import app.materialdrive.core.nav.NominatimGeocoder
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.nav.SearchResult
@@ -21,9 +20,6 @@ import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.TestRoute
 import app.materialdrive.fakes.ThrowingLocationSource
-import app.materialdrive.fakes.fakeHttp
-import app.materialdrive.fakes.readResource
-import app.materialdrive.fakes.respond
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +28,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -392,34 +387,15 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun searches_from_nearly_the_same_spot_share_one_request() = runTest(dispatcher) {
-        val calls = mutableListOf<Request>()
-        val location = FakeLocationSource()
-        val vm = HomeViewModel(
-            NominatimGeocoder(
-                http = fakeHttp { req -> calls += req; req.respond(200, readResource("nominatim_ok.json")) },
-                userAgent = "MaterialDrive/0.1.0",
-                clock = { 0L },
-                pause = {},
-            ),
-            location, FakeTripStore(), FakeMedia(), FakeSettingsStore(),
-            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)),
-        )
-        vm.startPreview(); runCurrent()
-        location.emit(fix(39.78, -89.65)); runCurrent()
-        vm.onQueryChange("main"); vm.search(); awaitResults(vm)
-        location.emit(fix(39.79, -89.64)); runCurrent()
-        vm.onQueryChange("main"); vm.search(); awaitResults(vm)
-        assertEquals(1, calls.size)
-    }
-
-    // the http stub answers on OkHttp's own thread, so poll in real time
-    private fun awaitResults(vm: HomeViewModel) {
-        repeat(400) {
-            dispatcher.scheduler.runCurrent()
-            if (vm.ui.value.results.isNotEmpty()) return
-            Thread.sleep(5)
-        }
+    fun searches_from_nearly_the_same_spot_use_the_same_area() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.startPreview(); runCurrent()
+        r.location.emit(fix(39.78, -89.65)); runCurrent()
+        r.vm.onQueryChange("main"); r.vm.search(); runCurrent()
+        r.location.emit(fix(39.79, -89.64)); runCurrent()
+        r.vm.onQueryChange("main"); r.vm.search(); runCurrent()
+        val area = LatLon(39.8, -89.65)
+        assertEquals(listOf<LatLon?>(area, area), r.geocoder.nears)
     }
 
     private fun fix(lat: Double, lon: Double) = LocationFix(lat, lon, 0f, 5f, null, 0L)
