@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MaterialDrive" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF141317</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenBackground">#FF141317</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FF141317</item>
+    </style>
+</resources>

@@ -17,7 +17,7 @@
         android:icon="@mipmap/ic_launcher_lavender"
         android:roundIcon="@mipmap/ic_launcher_lavender"
         android:label="Material Drive"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.MaterialDrive">
         <activity
             android:name=".MainActivity"
             android:exported="true"
