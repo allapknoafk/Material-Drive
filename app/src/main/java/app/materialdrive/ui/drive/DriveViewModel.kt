@@ -165,6 +165,21 @@ class DriveViewModel(
         _ui.update { it.copy(following = true) }
     }
 
+    fun changeDestination(place: Place) {
+        destination = place
+        engine = null
+        arrivedSpoken = false
+        routeJob?.cancel()
+        _ui.update { it.copy(destination = place, route = null, guidance = null, message = if (it.message in ROUTE_MESSAGES) null else it.message) }
+        val fix = lastFix
+        if (fix != null) {
+            routeRequested = true
+            requestRoute(LatLon(fix.lat, fix.lon), place)
+        } else {
+            routeRequested = false
+        }
+    }
+
     fun retryRoute() {
         val dest = destination ?: return
         val from = _ui.value.position ?: return

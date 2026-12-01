@@ -189,6 +189,11 @@ class HomeViewModel(
         }
     }
 
+    fun setPosition(at: LatLon) {
+        _ui.update { it.copy(position = at) }
+        if (_ui.value.nearbyNeedsLocation) loadNearby()
+    }
+
     fun startPreview() {
         previewJob?.cancel()
         previewJob = viewModelScope.launch {

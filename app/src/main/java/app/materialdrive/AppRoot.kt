@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,7 +52,9 @@ import app.materialdrive.ui.drive.DriveScreen
 import app.materialdrive.ui.drive.DriveViewModel
 import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeScreen
+import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.HomeViewModel
+import app.materialdrive.ui.places.DriveSearchSheet
 import app.materialdrive.ui.settings.SettingsScreen
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import kotlinx.coroutines.launch
@@ -118,6 +121,36 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         scope.launch { container.settings.update(transform) }
     }
 
+    fun homeActions(state: HomeUiState) = HomeActions(
+        onQueryChange = homeVm::onQueryChange,
+        onSearch = homeVm::search,
+        onSelect = homeVm::select,
+        onMaterialDrive = { startDrive(if (settings.demo) DemoDrive.destination else null) },
+        onDriveInStyle = { state.selected?.let { startDrive(it) } },
+        onOpenInMapApp = { place ->
+            val installed = { pkg: String -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess }
+            runCatching { context.startActivity(handoffIntent(place, settings.mapApp, installed)) }
+        },
+        onOpenSettings = { go(Screen.SETTINGS) },
+        onMapApp = { app -> updateSettings { it.copy(mapApp = app) } },
+        onDark = { v -> updateSettings { it.copy(dark = v) } },
+        onAnimated = { v -> updateSettings { it.copy(animated = v) } },
+        media = DriveActions(
+            onPanel = {}, onEnd = {},
+            onPlay = homeVm::play, onPause = homeVm::pause, onNext = homeVm::next, onPrevious = homeVm::previous,
+            onGrantMusicAccess = { openNotificationAccessSettings(context) }, onRetryRoute = {},
+        ),
+        onOpenCategory = homeVm::openCategory,
+        onCloseNearby = homeVm::closeNearby,
+        onFilterChange = homeVm::onFilterChange,
+        onSelectNearby = homeVm::selectNearby,
+        onClearPlace = homeVm::clearPlace,
+        onLoadReviews = homeVm::loadReviews,
+        onCall = { phone -> open(Intent.ACTION_DIAL, dialUri(phone)) },
+        onWebsite = { raw -> websiteUri(raw)?.let { open(Intent.ACTION_VIEW, it) } },
+        onWebSearch = { place -> open(Intent.ACTION_VIEW, webSearchUrl(place)) },
+    )
+
     BackHandler(enabled = screen != Screen.HOME) {
         if (screen == Screen.DRIVE) leaveDrive() else screen = Screen.HOME
     }
@@ -153,61 +186,49 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         when (shown) {
             Screen.HOME -> {
                 val state by homeVm.ui.collectAsStateWithLifecycle()
-                HomeScreen(
-                    state = state,
-                    settings = settings,
-                    actions = HomeActions(
-                        onQueryChange = homeVm::onQueryChange,
-                        onSearch = homeVm::search,
-                        onSelect = homeVm::select,
-                        onMaterialDrive = { startDrive(if (settings.demo) DemoDrive.destination else null) },
-                        onDriveInStyle = { state.selected?.let { startDrive(it) } },
-                        onOpenInMapApp = { place ->
-                            val installed = { pkg: String -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess }
-                            runCatching { context.startActivity(handoffIntent(place, settings.mapApp, installed)) }
-                        },
-                        onOpenSettings = { go(Screen.SETTINGS) },
-                        onMapApp = { app -> updateSettings { it.copy(mapApp = app) } },
-                        onDark = { v -> updateSettings { it.copy(dark = v) } },
-                        onAnimated = { v -> updateSettings { it.copy(animated = v) } },
-                        media = DriveActions(
-                            onPanel = {}, onEnd = {},
-                            onPlay = homeVm::play, onPause = homeVm::pause, onNext = homeVm::next, onPrevious = homeVm::previous,
-                            onGrantMusicAccess = { openNotificationAccessSettings(context) }, onRetryRoute = {},
-                        ),
-                        onOpenCategory = homeVm::openCategory,
-                        onCloseNearby = homeVm::closeNearby,
-                        onFilterChange = homeVm::onFilterChange,
-                        onSelectNearby = homeVm::selectNearby,
-                        onClearPlace = homeVm::clearPlace,
-                        onLoadReviews = homeVm::loadReviews,
-                        onCall = { phone -> open(Intent.ACTION_DIAL, dialUri(phone)) },
-                        onWebsite = { raw -> websiteUri(raw)?.let { open(Intent.ACTION_VIEW, it) } },
-                        onWebSearch = { place -> open(Intent.ACTION_VIEW, webSearchUrl(place)) },
-                    ),
-                )
+                HomeScreen(state = state, settings = settings, actions = homeActions(state))
             }
             Screen.DRIVE -> {
                 val ui by driveVm.ui.collectAsStateWithLifecycle()
-                DriveScreen(
-                    ui = ui,
-                    units = settings.units,
-                    animated = settings.animated,
-                    driveView = settings.driveView,
-                    actions = DriveActions(
-                        onPanel = driveVm::setPanel,
-                        onEnd = ::leaveDrive,
-                        onPlay = driveVm::play, onPause = driveVm::pause, onNext = driveVm::next, onPrevious = driveVm::previous,
-                        onGrantMusicAccess = { openNotificationAccessSettings(context) },
-                        onRetryRoute = driveVm::retryRoute,
-                        onZoomIn = driveVm::zoomIn,
-                        onZoomOut = driveVm::zoomOut,
-                        onToggleHeading = driveVm::toggleHeadingUp,
-                        onToggleTilt = driveVm::toggleTilt,
-                        onUserPan = driveVm::onUserPan,
-                        onRecenter = driveVm::recenter,
-                    ),
-                )
+                var searching by rememberSaveable { mutableStateOf(false) }
+                Box(Modifier.fillMaxSize()) {
+                    DriveScreen(
+                        ui = ui,
+                        units = settings.units,
+                        animated = settings.animated,
+                        driveView = settings.driveView,
+                        actions = DriveActions(
+                            onPanel = driveVm::setPanel,
+                            onEnd = ::leaveDrive,
+                            onPlay = driveVm::play, onPause = driveVm::pause, onNext = driveVm::next, onPrevious = driveVm::previous,
+                            onGrantMusicAccess = { openNotificationAccessSettings(context) },
+                            onRetryRoute = driveVm::retryRoute,
+                            onZoomIn = driveVm::zoomIn,
+                            onZoomOut = driveVm::zoomOut,
+                            onToggleHeading = driveVm::toggleHeadingUp,
+                            onToggleTilt = driveVm::toggleTilt,
+                            onUserPan = driveVm::onUserPan,
+                            onRecenter = driveVm::recenter,
+                            onSearch = {
+                                ui.position?.let(homeVm::setPosition)
+                                searching = true
+                            },
+                        ),
+                    )
+                    val home by homeVm.ui.collectAsStateWithLifecycle()
+                    DriveSearchSheet(
+                        open = searching,
+                        state = home,
+                        units = settings.units,
+                        mapApp = settings.mapApp,
+                        actions = homeActions(home),
+                        onPick = { place ->
+                            driveVm.changeDestination(place)
+                            searching = false
+                        },
+                        onClose = { searching = false },
+                    )
+                }
             }
             Screen.SETTINGS -> SettingsScreen(
                 settings = settings,

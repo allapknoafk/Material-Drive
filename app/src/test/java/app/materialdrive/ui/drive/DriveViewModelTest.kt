@@ -4,6 +4,8 @@ import app.materialdrive.core.map.DEFAULT_ZOOM
 import app.materialdrive.core.map.MAX_ZOOM
 import app.materialdrive.core.map.MIN_ZOOM
 import app.materialdrive.core.nav.ARRIVED_TEXT
+import app.materialdrive.core.nav.LatLon
+import app.materialdrive.core.nav.Place
 import app.materialdrive.core.trip.LocationFix
 import app.materialdrive.core.nav.ManeuverType
 import app.materialdrive.core.nav.RerouteGate
@@ -557,5 +559,54 @@ class DriveViewModelTest {
         r.vm.start(null); runCurrent()
         r.location.emit(TestRoute.fixAt(0.0, 0, speedMps = 40f)); runCurrent()
         assertFalse(r.ui.dangerSpeed)
+    }
+
+    private val bakery = Place("Bakery", LatLon(0.002, 0.003))
+
+    @Test
+    fun changing_destination_mid_drive_reroutes_and_keeps_the_trip() = drive {
+        val r = Rig()
+        r.vm.start(TestRoute.destination); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(100.0, 7000)); runCurrent()
+        assertNotNull(r.ui.guidance)
+        val trip = r.ui.trip.distanceM
+        val last = r.ui.position
+
+        r.vm.changeDestination(bakery)
+        assertEquals(bakery, r.ui.destination)
+        assertNull(r.ui.route)
+        assertNull(r.ui.guidance)
+
+        runCurrent()
+        assertEquals(2, r.routing.calls)
+        assertEquals(last to bakery.at, r.routing.requests.last())
+        assertNotNull(r.ui.route)
+        assertEquals(trip, r.ui.trip.distanceM, 0.0)
+    }
+
+    @Test
+    fun changing_destination_before_a_fix_routes_on_the_first_fix() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.changeDestination(bakery); runCurrent()
+        assertEquals(0, r.routing.calls)
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        assertEquals(1, r.routing.calls)
+        assertEquals(bakery.at, r.routing.requests.last().second)
+    }
+
+    @Test
+    fun a_new_destination_is_announced_on_arrival_again() = drive {
+        val r = Rig()
+        r.vm.start(TestRoute.destination); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1480.0, 100_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1485.0, 101_000)); runCurrent()
+        assertEquals(1, r.voice.spoken.count { it == ARRIVED_TEXT })
+        r.vm.changeDestination(TestRoute.destination.copy(name = "Oak Avenue again")); runCurrent()
+        r.location.emit(TestRoute.fixAt(1488.0, 102_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1490.0, 103_000)); runCurrent()
+        assertEquals(2, r.voice.spoken.count { it == ARRIVED_TEXT })
     }
 }

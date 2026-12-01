@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.materialdrive.ui.components.LocalAnimated
 import app.materialdrive.ui.theme.LocalSemantic
+import app.materialdrive.ui.theme.Space
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -52,9 +53,9 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
         contentColor = warning.onCalm,
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.padding(horizontal = Space.m, vertical = Space.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             if (lost) {
                 Icon(Icons.Rounded.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp))

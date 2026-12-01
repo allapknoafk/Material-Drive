@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,28 +28,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.materialdrive.core.map.MapSurface
 import app.materialdrive.core.media.MediaState
 import app.materialdrive.core.units.formatElapsed
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
-import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.ui.components.WavyProgressBar
 import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.components.rememberJiggler
+import app.materialdrive.ui.theme.Space
 
-data class ControlSizes(val side: Dp, val play: Dp, val height: Dp, val spacing: Dp = 12.dp) {
+data class ControlSizes(val side: Dp, val play: Dp, val height: Dp, val spacing: Dp = Space.m) {
     companion object {
         val Large = ControlSizes(side = 88.dp, play = 112.dp, height = 88.dp)
-        val Small = ControlSizes(side = 58.dp, play = 106.dp, height = 45.dp, spacing = 16.dp)
-        val Tiny = ControlSizes(side = 35.dp, play = 45.dp, height = 35.dp, spacing = 4.dp)
+        val Small = ControlSizes(side = 58.dp, play = 106.dp, height = 45.dp, spacing = Space.l)
+        val Tiny = ControlSizes(side = 35.dp, play = 45.dp, height = 35.dp, spacing = Space.xs)
     }
 }
 
@@ -85,7 +86,7 @@ fun NowPlayingCard(media: MediaState, onOpen: () -> Unit, modifier: Modifier = M
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(28.dp))
             TrackText(media, Modifier.weight(1f))
         }
@@ -103,8 +104,8 @@ fun NowPlayingStrip(media: MediaState, actions: DriveActions, onOpen: () -> Unit
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Row(
-            Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(start = Space.m, end = Space.s, top = Space.xs, bottom = Space.xs),
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -138,45 +139,75 @@ private fun subtitle(media: MediaState) = when {
 }
 
 @Composable
-fun MusicPanel(
-    state: DriveUiState,
+fun MusicPane(
+    media: MediaState,
     sizes: ControlSizes,
     compact: Boolean,
+    tall: Boolean,
     animated: Boolean,
     actions: DriveActions,
     modifier: Modifier = Modifier,
 ) {
-    val media = state.media
-    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music = true))) {
-        Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(24.dp))) {
-            MapSurface(
-                position = state.position, bearingDeg = state.bearingDeg, route = state.route, zoom = state.zoom,
-                headingUp = state.headingUp, tilted = state.tilted,
-                following = state.following, onUserPan = actions.onUserPan,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (!state.following) RecenterButton(actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
-        }
-        Column(
-            Modifier.weight(1f).fillMaxSize(),
-            verticalArrangement = if (compact) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
-        ) {
-            if (compact) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Art(media, Modifier.size(160.dp))
-                    Column(Modifier.weight(1f)) { Titles(media, compact = true) }
-                }
-            } else {
-                Titles(media, compact = false)
+    val empty = musicEmpty(media)
+    if (empty != MusicEmpty.NONE) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MusicEmptyCard(empty, actions) }
+        return
+    }
+    val sideArt = compact && !tall
+    Column(
+        modifier.fillMaxSize(),
+        verticalArrangement = if (sideArt) Arrangement.SpaceBetween else Arrangement.spacedBy(Space.m),
+    ) {
+        if (sideArt) {
+            Row(
+                Modifier.weight(1f, fill = false),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Art(media, Modifier.heightIn(max = 160.dp).fillMaxHeight().aspectRatio(1f))
+                Column(Modifier.weight(1f)) { Titles(media, compact = true) }
             }
-            Progress(media, animated, compact)
-            if (!compact) Art(media, Modifier.weight(1f).fillMaxWidth())
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (media.hasAccess) {
-                    MediaControls(media, sizes, actions)
-                } else {
-                    DriveButton(onClick = actions.onGrantMusicAccess, label = "Grant music access", style = DriveButtonStyle.Tonal)
-                }
+        } else {
+            Titles(media, compact = compact)
+        }
+        Progress(media, animated, compact)
+        if (!sideArt) Art(media, Modifier.weight(1f).fillMaxWidth())
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            MediaControls(media, sizes, actions)
+        }
+    }
+}
+
+@Composable
+private fun MusicEmptyCard(empty: MusicEmpty, actions: DriveActions) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(Space.l),
+            horizontalArrangement = Arrangement.spacedBy(Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (empty == MusicEmpty.GRANT_ACCESS) "Music needs access" else "Play something",
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (empty == MusicEmpty.GRANT_ACCESS) "To show and control what's playing" else "Nothing is playing",
+                    style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (empty == MusicEmpty.GRANT_ACCESS) {
+                DriveButton(onClick = actions.onGrantMusicAccess, label = "Grant access", style = DriveButtonStyle.Tonal, height = 48.dp)
+            } else {
+                DriveButton(
+                    onClick = actions.onPlay, icon = Icons.Rounded.PlayArrow, contentDescription = "Play",
+                    height = 48.dp, width = 64.dp,
+                )
             }
         }
     }

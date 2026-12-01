@@ -155,7 +155,7 @@ private val HomeUiState.browsing: Boolean get() = place != null || category != n
 private val HomeUiState.idle: Boolean get() = !browsing && selected == null && !searching && error == null
 
 // Tapping the open category again goes back to its list, then closes it.
-private fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) {
+internal fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) {
     when {
         c != state.category -> {
             if (state.place != null) actions.onClearPlace()

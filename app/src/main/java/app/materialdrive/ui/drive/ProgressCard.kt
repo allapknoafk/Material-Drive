@@ -25,6 +25,7 @@ import app.materialdrive.core.units.shortDistance
 import app.materialdrive.ui.components.OdometerText
 import app.materialdrive.ui.components.WavyProgressBar
 import app.materialdrive.ui.theme.DriveMotion
+import app.materialdrive.ui.theme.Space
 import kotlin.math.ceil
 
 @Composable
@@ -48,7 +49,7 @@ fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            Modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
+            Modifier.padding(horizontal = Space.m, vertical = if (compact) Space.s else Space.m),
             verticalArrangement = Arrangement.Center,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {

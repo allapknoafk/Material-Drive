@@ -253,6 +253,17 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun a_position_from_the_drive_moves_search_and_starts_the_waiting_list() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.openCategory(PlaceCategory.FUEL); runCurrent()
+        val here = LatLon(39.70, -89.50)
+        r.vm.setPosition(here); runCurrent()
+        assertEquals(here, r.ui.position)
+        assertEquals(listOf(PlaceCategory.FUEL to here), r.places.calls)
+        assertTrue(!r.ui.nearbyNeedsLocation)
+    }
+
+    @Test
     fun the_filter_narrows_the_list_locally() = runTest(dispatcher) {
         val r = rig()
         r.places.result = PlacesResult.Ok(listOf(luigi, taqueria))
