@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
@@ -39,6 +40,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -102,15 +104,19 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
     val sides = safe.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     val speedSize = if (large) 88.dp else 72.dp
     // The map credit sits beside the speed circle, clear of the cards.
+    val stack = cardHeight + (if (music) musicHeight + Space.s else 0.dp)
     val attribution = if (upright) {
-        val stack = cardHeight + (if (music) musicHeight + Space.s else 0.dp)
         sides.add(WindowInsets(left = margin + speedSize, bottom = stack + margin))
     } else {
         sides.add(WindowInsets(left = margin + CardWidth + Space.s + speedSize))
     }
+    // The followed car centres in the map left clear of the cards.
+    val insets = safe.asPaddingValues()
+    val followStart = if (upright) 0.dp else insets.calculateLeftPadding(LocalLayoutDirection.current) + margin + CardWidth + margin
+    val followBottom = if (upright) insets.calculateBottomPadding() + margin + stack else 0.dp
 
     val arrival = @Composable { cardModifier: Modifier ->
-        ArrivalCard(ui, units, now, type, actions, cardModifier.then(measure { cardHeight = it }).animateContentSize(tween(PANEL_MS)))
+        ArrivalCard(ui, units, now, type, actions, cardModifier.animateContentSize(tween(PANEL_MS)).then(measure { cardHeight = it }))
     }
     val musicCard = @Composable { cardModifier: Modifier ->
         AnimatedVisibility(music, enter = fadeIn(tween(PANEL_MS)), exit = fadeOut(tween(PANEL_MS)), modifier = cardModifier) {
@@ -127,7 +133,7 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
             MapSurface(
                 ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp,
                 tilted = ui.tilted, following = ui.following, onUserPan = actions.onUserPan, marker = marker,
-                attributionInsets = attribution,
+                followStartInset = followStart, followBottomInset = followBottom, attributionInsets = attribution,
             )
             TopScrim(Modifier.align(Alignment.TopCenter))
             Box(Modifier.fillMaxSize().windowInsetsPadding(safe).padding(margin)) {

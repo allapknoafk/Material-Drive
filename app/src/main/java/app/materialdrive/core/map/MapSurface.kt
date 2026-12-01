@@ -96,6 +96,8 @@ fun MapSurface(
     fitTopInset: Dp = 0.dp,
     fitStartInset: Dp = 0.dp,
     fitBottomInset: Dp = 0.dp,
+    followStartInset: Dp = 0.dp,
+    followBottomInset: Dp = 0.dp,
     attributionInsets: WindowInsets = WindowInsets(0),
 ) {
     val context = LocalContext.current
@@ -289,7 +291,7 @@ fun MapSurface(
         )
     }
 
-    LaunchedEffect(styleReady, position, bearingDeg, zoom, headingUp, tilted, following) {
+    LaunchedEffect(styleReady, position, bearingDeg, zoom, headingUp, tilted, following, followStartInset, followBottomInset) {
         val m = map ?: return@LaunchedEffect
         val style = m.style?.takeIf { styleReady } ?: return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(CAR_SOURCE) ?: return@LaunchedEffect
@@ -310,7 +312,12 @@ fun MapSurface(
         source.setGeoJson(car)
         if (!following) return@LaunchedEffect
         val lookAhead = headingUp && bearingDeg != null
-        m.setPadding(0, if (lookAhead) (mapView.height * LOOK_AHEAD_FRACTION).toInt() else 0, 0, 0)
+        val density = context.resources.displayMetrics.density
+        val pad = followPadding(
+            mapView.width, mapView.height, lookAhead,
+            (followStartInset.value * density).toInt(), (followBottomInset.value * density).toInt(),
+        )
+        m.setPadding(pad.start, pad.top, pad.end, pad.bottom)
         val camera = CameraPosition.Builder()
             .target(LatLng(position.lat, position.lon))
             .zoom(zoom)
@@ -363,6 +370,16 @@ internal fun idleCamera(
     bearing = if (headingUp) (bearingDeg ?: 0f).toDouble() else 0.0,
     tilt = if (tilted) TILT_DEGREES else 0.0,
 )
+
+internal data class FollowPadding(val start: Int, val top: Int, val end: Int, val bottom: Int)
+
+// Cards over the map take at most two thirds of it, so the car always has somewhere to go.
+internal fun followPadding(widthPx: Int, heightPx: Int, lookAhead: Boolean, startPx: Int, bottomPx: Int): FollowPadding {
+    val start = startPx.coerceIn(0, widthPx * 2 / 3)
+    val bottom = bottomPx.coerceIn(0, heightPx * 2 / 3)
+    val top = if (lookAhead) ((heightPx - bottom) * LOOK_AHEAD_FRACTION).toInt() else 0
+    return FollowPadding(start, top, 0, bottom)
+}
 
 internal data class ViewState(val zoom: Double, val tilted: Boolean, val headingUp: Boolean)
 
