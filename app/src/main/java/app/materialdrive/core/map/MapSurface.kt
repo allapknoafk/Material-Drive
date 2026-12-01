@@ -1,5 +1,6 @@
 package app.materialdrive.core.map
 
+import android.view.MotionEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -93,6 +94,11 @@ fun MapSurface(
             isFocusable = false
             isFocusableInTouchMode = false
             defaultFocusHighlightEnabled = false
+            // Keep vertical drags from scrolling a parent; MapLibre still gets the gesture.
+            setOnTouchListener { v, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) v.parent?.requestDisallowInterceptTouchEvent(true)
+                false
+            }
         }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -205,6 +211,10 @@ fun MapSurface(
         val source = style.getSourceAs<GeoJsonSource>(CAR_SOURCE) ?: return@LaunchedEffect
         if (position == null) {
             source.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
+            val now = m.cameraPosition
+            val want = idleCamera(zoom, headingUp, tilted, bearingDeg)
+            val camera = CameraPosition.Builder(now).zoom(want.zoom).bearing(want.bearing).tilt(want.tilt).build()
+            m.animateCamera(CameraUpdateFactory.newCameraPosition(camera), 1000)
             return@LaunchedEffect
         }
         val car = Feature.fromGeometry(Point.fromLngLat(position.lon, position.lat))
@@ -241,12 +251,25 @@ fun MapSurface(
 private fun scaleLabels(style: Style) {
     for (layer in style.layers) {
         if (layer !is SymbolLayer) continue
-        val size = layer.textSize
-        val scaled = when {
-            size.isNull -> continue
-            size.isExpression -> Expression.raw(scaleTextSize(JsonParser.parseString(size.expression.toString()), LABEL_SCALE).toString())
-            else -> Expression.literal((size.value ?: continue) * LABEL_SCALE)
+        runCatching {
+            val size = layer.textSize
+            val scaled = when {
+                size.isNull -> return@runCatching
+                size.isExpression -> Expression.raw(scaleTextSize(JsonParser.parseString(size.expression.toString()), LABEL_SCALE).toString())
+                else -> Expression.literal((size.value ?: return@runCatching) * LABEL_SCALE)
+            }
+            layer.setProperties(PropertyFactory.textSize(scaled))
         }
-        layer.setProperties(PropertyFactory.textSize(scaled))
     }
 }
+
+internal data class CameraWish(val zoom: Double, val bearing: Double, val tilt: Double)
+
+// With no fix there is no target to follow, so only zoom, tilt and heading change.
+internal fun idleCamera(
+    zoom: Double, headingUp: Boolean, tilted: Boolean, bearingDeg: Float?,
+): CameraWish = CameraWish(
+    zoom = zoom,
+    bearing = if (headingUp) (bearingDeg ?: 0f).toDouble() else 0.0,
+    tilt = if (tilted) TILT_DEGREES else 0.0,
+)
