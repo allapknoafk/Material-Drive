@@ -158,7 +158,7 @@ fun DriveScreen(
                         ui.notice?.takeUnless { it.isGpsStatus() }?.let { Notice(it, actions.onRetryRoute, compact = true) }
                     }
                     ProgressChip(ui, units, Modifier.align(Alignment.BottomStart).padding(12.dp))
-                    MapButtonPill(ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut, ui.following, actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                    MapButtonPill(ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut, ui.following, actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
                 }
             } else {
                 ui.guidance?.takeIf { it.next != null }?.let { g ->

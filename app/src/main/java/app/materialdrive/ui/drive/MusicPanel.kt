@@ -37,6 +37,7 @@ import app.materialdrive.core.media.MediaState
 import app.materialdrive.core.units.formatElapsed
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
+import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.ui.components.WavyProgressBar
 import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.components.rememberJiggler
@@ -147,12 +148,15 @@ fun MusicPanel(
 ) {
     val media = state.media
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music = true))) {
-        MapSurface(
-            position = state.position, bearingDeg = state.bearingDeg, route = state.route, zoom = state.zoom,
-            headingUp = state.headingUp, tilted = state.tilted,
-            following = state.following, onUserPan = actions.onUserPan,
-            modifier = Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(24.dp)),
-        )
+        Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(24.dp))) {
+            MapSurface(
+                position = state.position, bearingDeg = state.bearingDeg, route = state.route, zoom = state.zoom,
+                headingUp = state.headingUp, tilted = state.tilted,
+                following = state.following, onUserPan = actions.onUserPan,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (!state.following) RecenterButton(actions.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        }
         Column(
             Modifier.weight(1f).fillMaxSize(),
             verticalArrangement = if (compact) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),

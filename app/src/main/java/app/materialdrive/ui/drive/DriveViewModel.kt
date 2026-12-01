@@ -137,10 +137,16 @@ class DriveViewModel(
 
     fun setPanel(panel: DrivePanel) = _ui.update { it.copy(panel = panel) }
 
-    fun zoomIn() = _ui.update { it.copy(zoom = adjustZoom(it.zoom, +1.0)) }
-    fun zoomOut() = _ui.update { it.copy(zoom = adjustZoom(it.zoom, -1.0)) }
-    fun toggleHeadingUp() = _ui.update { it.copy(headingUp = !it.headingUp) }
-    fun toggleTilt() = _ui.update { it.copy(tilted = !it.tilted) }
+    fun zoomIn() = resumeFollowing { it.copy(zoom = adjustZoom(it.zoom, +1.0)) }
+    fun zoomOut() = resumeFollowing { it.copy(zoom = adjustZoom(it.zoom, -1.0)) }
+    fun toggleHeadingUp() = resumeFollowing { it.copy(headingUp = !it.headingUp) }
+    fun toggleTilt() = resumeFollowing { it.copy(tilted = !it.tilted) }
+
+    // The camera only moves while following, so a map button has to resume it to take effect.
+    private fun resumeFollowing(change: (DriveUiState) -> DriveUiState) {
+        lastGesture = null
+        _ui.update { change(it).copy(following = true) }
+    }
 
     fun onUserPan() {
         lastGesture = now()

@@ -311,6 +311,20 @@ class DriveViewModelTest {
     }
 
     @Test
+    fun a_map_button_while_panned_resumes_following_with_the_new_value() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.onUserPan()
+        r.vm.zoomIn()
+        assertTrue(r.ui.following)
+        assertEquals(DEFAULT_ZOOM + 1, r.ui.zoom, 1e-9)
+        r.vm.onUserPan()
+        r.vm.toggleTilt()
+        assertTrue(r.ui.following)
+        assertTrue(r.ui.tilted)
+    }
+
+    @Test
     fun following_resumes_15_seconds_after_the_last_pan() = drive {
         val r = Rig()
         r.vm.start(null); runCurrent()
