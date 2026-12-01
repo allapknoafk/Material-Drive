@@ -22,6 +22,8 @@ import androidx.compose.foundation.background
 import app.materialdrive.core.settings.DriveView
 import app.materialdrive.ui.theme.LocalSemantic
 import app.materialdrive.ui.components.LocalAnimated
+import app.materialdrive.ui.components.expressiveMotion
+import app.materialdrive.ui.theme.LocalUiStyle
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LocalContentColor
@@ -253,9 +255,10 @@ private fun TurnBanner(state: GuidanceState, units: UnitSystem, compact: Boolean
         animationSpec = DriveMotion.effects(), label = "banner-content",
     )
     val animated = LocalAnimated.current
+    val uiStyle = LocalUiStyle.current
     val pop = remember { Animatable(1f) }
     LaunchedEffect(imminent) {
-        if (imminent && animated) {
+        if (imminent && expressiveMotion(uiStyle, animated)) {
             pop.snapTo(0.95f)
             pop.animateTo(1f, DriveMotion.jiggle())
         }

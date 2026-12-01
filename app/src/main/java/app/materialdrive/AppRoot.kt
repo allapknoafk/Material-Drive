@@ -14,7 +14,8 @@ import app.materialdrive.core.icon.IconSwitcher
 import app.materialdrive.ui.components.Haptics
 import app.materialdrive.ui.components.LocalAnimated
 import app.materialdrive.ui.components.LocalHaptics
-import app.materialdrive.ui.drive.RippleBox
+import app.materialdrive.ui.components.ScreenTransition
+import app.materialdrive.ui.components.navDelayMs
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.delay
@@ -56,8 +57,6 @@ fun shouldRippleScreen(from: Screen?, to: Screen): Boolean =
 
 fun shouldStaySolid(from: Screen?, to: Screen): Boolean = to == Screen.DRIVE
 
-private const val NAV_AFTER_PRESS_MS = 200L
-
 private fun hasLocation(context: Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -92,7 +91,7 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
 
     fun go(to: Screen, before: () -> Unit = {}) {
         scope.launch {
-            delay(NAV_AFTER_PRESS_MS)
+            delay(navDelayMs(settings.style))
             before()
             screen = to
         }
@@ -133,14 +132,14 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     val haptics = remember { Haptics(context) }
     haptics.enabled = settings.haptics
 
-    MaterialDriveTheme(dark = settings.dark, colorway = settings.colorway, amoled = settings.amoled) {
+    MaterialDriveTheme(dark = settings.dark, colorway = settings.colorway, amoled = settings.amoled, style = settings.style) {
         CompositionLocalProvider(
             LocalHaptics provides haptics,
             LocalAnimated provides settings.animated,
             LocalMapStyles provides MapStyles(Servers.mapStyleLight(settings), Servers.mapStyleDark(settings)),
         ) {
-        RippleBox(key = screen, animated = settings.animated, modifier = Modifier.fillMaxSize(), plays = ::shouldRippleScreen, solid = ::shouldStaySolid) {
-        when (screen) {
+        ScreenTransition(key = screen, animated = settings.animated, modifier = Modifier.fillMaxSize(), plays = ::shouldRippleScreen, solid = ::shouldStaySolid) { shown ->
+        when (shown) {
             Screen.HOME -> {
                 val state by homeVm.ui.collectAsStateWithLifecycle()
                 HomeScreen(

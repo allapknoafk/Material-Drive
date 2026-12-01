@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.ui.theme.LocalUiStyle
 
 fun dropOffset(progress: Float, fallPx: Float, bouncePx: Float): Float =
     if (progress <= 1f) -(1f - progress) * fallPx else (progress - 1f) * bouncePx
@@ -17,8 +19,11 @@ fun dropOffset(progress: Float, fallPx: Float, bouncePx: Float): Float =
 private val FALL_EXTRA = 140.dp
 private val BOUNCE = 150.dp
 
+private val Settled: () -> Float = { 1f }
+
 @Composable
 fun rememberDropIn(animated: Boolean): () -> Float {
+    if (LocalUiStyle.current == UiStyle.MODERN) return Settled
     val progress = remember { Animatable(if (animated) 0f else 1f) }
     LaunchedEffect(animated) {
         if (animated) progress.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 140f)) else progress.snapTo(1f)

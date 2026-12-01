@@ -12,7 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -20,6 +22,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import app.materialdrive.ui.theme.DriveMotion
+import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.ui.theme.LocalUiStyle
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -35,6 +39,10 @@ fun WavyProgressBar(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalUiStyle.current == UiStyle.MODERN) {
+        FlatProgressBar(progress, color, modifier)
+        return
+    }
     val shown by animateFloatAsState(progress, if (animated) DriveMotion.slowSpatial() else snap(), label = "bar")
     var phase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animated) {
@@ -72,5 +80,20 @@ fun WavyProgressBar(
         if (shown > 0.005f) drawPath(pathTo(tipX), color, style = style)
         drawCircle(color, radius = stroke * 1.2f, center = Offset(tipX, yAt(tipX)))
         drawCircle(core, radius = stroke * 0.45f, center = Offset(tipX, yAt(tipX)))
+    }
+}
+
+@Composable
+private fun FlatProgressBar(progress: Float, color: Color, modifier: Modifier) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Canvas(modifier) {
+        val thickness = 4.dp.toPx()
+        val top = (size.height - thickness) / 2f
+        val radius = CornerRadius(thickness / 2f)
+        drawRoundRect(track, topLeft = Offset(0f, top), size = Size(size.width, thickness), cornerRadius = radius)
+        val fill = size.width * progress.coerceIn(0f, 1f)
+        if (fill > 0f) {
+            drawRoundRect(color, topLeft = Offset(0f, top), size = Size(fill.coerceAtLeast(thickness), thickness), cornerRadius = radius)
+        }
     }
 }

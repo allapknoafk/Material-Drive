@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -24,16 +25,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.ui.theme.DriveMotion
+import app.materialdrive.ui.theme.LocalUiStyle
 import app.materialdrive.ui.theme.MaterialDriveTheme
 
 enum class DriveButtonStyle { Filled, Tonal, Outlined }
 
 private val PressedCorner = 16.dp
+private val ModernCorner = 14.dp
 
 @Composable
 fun DriveButton(
@@ -47,6 +52,10 @@ fun DriveButton(
     width: Dp? = null,
     enabled: Boolean = true,
 ) {
+    if (LocalUiStyle.current == UiStyle.MODERN) {
+        ModernDriveButton(onClick, modifier, label, icon, contentDescription, style, height, width, enabled)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by rememberPressedHold(interaction)
     val corner by animateDpAsState(
@@ -78,6 +87,52 @@ fun DriveButton(
         if (label != null) Text(label, style = MaterialTheme.typography.labelLarge)
     }
 
+    ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
+}
+
+@Composable
+private fun ModernDriveButton(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    label: String?,
+    icon: ImageVector?,
+    contentDescription: String?,
+    style: DriveButtonStyle,
+    height: Dp,
+    width: Dp?,
+    enabled: Boolean,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHaptics.current
+    LaunchedEffect(interaction) {
+        interaction.interactions.collect { if (it is PressInteraction.Press) haptics.tick() }
+    }
+    val round = label == null
+    val shape = if (round) CircleShape else RoundedCornerShape(ModernCorner)
+    val sized = modifier
+        .then(if (width != null) Modifier.size(width, height) else Modifier.height(height))
+        .knobFocus(if (round) height / 2 else ModernCorner)
+    val padding = if (label == null) PaddingValues(0.dp) else PaddingValues(horizontal = 24.dp)
+    val iconSize = if (height >= 80.dp) 40.dp else 24.dp
+    val content: @Composable RowScope.() -> Unit = {
+        if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
+        if (icon != null && label != null) Spacer(Modifier.width(8.dp))
+        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+    ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
+}
+
+@Composable
+private fun ButtonFor(
+    style: DriveButtonStyle,
+    onClick: () -> Unit,
+    sized: Modifier,
+    enabled: Boolean,
+    shape: Shape,
+    padding: PaddingValues,
+    interaction: MutableInteractionSource,
+    content: @Composable RowScope.() -> Unit,
+) {
     when (style) {
         DriveButtonStyle.Filled -> Button(
             onClick = onClick, modifier = sized, enabled = enabled, shape = shape,

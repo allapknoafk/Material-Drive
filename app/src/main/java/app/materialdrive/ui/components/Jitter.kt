@@ -13,12 +13,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.ui.theme.LocalUiStyle
 import kotlin.math.PI
 import kotlin.math.sin
 
 @Composable
 fun Modifier.jitter(active: Boolean, amplitude: Dp = 1.5.dp): Modifier {
-    if (!active) return this
+    if (!active || LocalUiStyle.current == UiStyle.MODERN) return this
     val transition = rememberInfiniteTransition(label = "jitter")
     val phase by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
