@@ -84,7 +84,7 @@ private fun luminance(c: Color): Double {
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
 
-private fun mix(a: Color, b: Color, t: Double): Color {
+internal fun mix(a: Color, b: Color, t: Double): Color {
     val p = channels(a)
     val q = channels(b)
     return rgb((p[0] + (q[0] - p[0]) * t).roundToInt(), (p[1] + (q[1] - p[1]) * t).roundToInt(), (p[2] + (q[2] - p[2]) * t).roundToInt())
@@ -170,7 +170,7 @@ private fun applyContrast(scheme: ColorScheme, sem: Semantic, level: ContrastLev
     return s to c
 }
 
-private fun semanticFor(primary: Color, dark: Boolean): Semantic {
+internal fun semanticFor(primary: Color, dark: Boolean): Semantic {
     fun hz(c: Color) = if (DriveDesign.HARMONIZE) Color(Blend.harmonize(c.toArgb(), primary.toArgb())) else c
     val d = DriveDesign.DANGER_HUE
     val w = DriveDesign.WARNING_HUE

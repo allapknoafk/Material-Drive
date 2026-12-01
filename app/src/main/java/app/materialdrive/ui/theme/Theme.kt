@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.materialdrive.core.settings.Colorway
+import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.core.settings.themeOf
 import com.materialkolor.hct.Hct
 
 fun systemAccentHue(context: Context): Double? =
@@ -23,15 +25,19 @@ fun MaterialDriveTheme(
     dark: Boolean,
     colorway: Colorway = Colorway.MONO,
     amoled: Boolean = false,
+    style: UiStyle = UiStyle.EXPRESSIVE,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val systemHue = if (colorway == Colorway.WALLPAPER) systemAccentHue(context) else null
-    val palette = remember(dark, colorway, amoled, systemHue) { paletteFor(colorway, dark, amoled, contrastFor(colorway), systemHue) }
-    CompositionLocalProvider(LocalSemantic provides palette.semantic) {
+    val modern = style == UiStyle.MODERN
+    val palette = remember(dark, colorway, amoled, systemHue, modern) {
+        if (modern) modernPalette(themeOf(dark, amoled)) else paletteFor(colorway, dark, amoled, contrastFor(colorway), systemHue)
+    }
+    CompositionLocalProvider(LocalSemantic provides palette.semantic, LocalUiStyle provides style) {
         MaterialTheme(
             colorScheme = palette.scheme,
-            typography = DriveTypography,
+            typography = if (modern) ModernTypography else DriveTypography,
             content = content,
         )
     }
