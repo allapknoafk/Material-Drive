@@ -1,5 +1,6 @@
 package app.materialdrive.ui.modern
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,9 +77,12 @@ import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.filtered
 import app.materialdrive.ui.home.homeStatsLine
-import app.materialdrive.ui.home.mapPins
+import app.materialdrive.ui.home.backStep
+import app.materialdrive.ui.home.homePins
+import app.materialdrive.ui.home.homeSelectedPin
 import app.materialdrive.ui.home.onChip
 import app.materialdrive.ui.home.rememberMapControl
+import app.materialdrive.ui.home.runBackStep
 import app.materialdrive.ui.home.resultLines
 import app.materialdrive.ui.places.CategoryChips
 import app.materialdrive.ui.places.HomeDriveButton
@@ -108,7 +112,7 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
     }
     val map = rememberMapControl(state)
     val filtered = remember(state.nearby, state.filter) { state.filtered }
-    val pins = mapPins(state, filtered)
+    val pins = homePins(state, filtered)
 
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var typing by remember { mutableStateOf(false) }
@@ -118,14 +122,18 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
         typing = true
         searchOpen = true
     }
-    val close = {
-        if (state.place != null) actions.onClearPlace()
-        if (state.category != null) actions.onCloseNearby()
+    val collapse = {
         typing = false
         searchOpen = false
     }
-    // Back steps out one level: place, then the list, then the sheet.
-    val back = { if (state.place != null) actions.onClearPlace() else close() }
+    val close = {
+        if (state.place != null) actions.onClearPlace()
+        if (state.category != null) actions.onCloseNearby()
+        collapse()
+    }
+    val step = backStep(state, searchOpen)
+    val back = { step?.let { runBackStep(it, actions, collapse) } ?: Unit }
+    BackHandler(enabled = step != null && !expanded, onBack = back)
 
     val density = LocalDensity.current
     var sheetHeight by remember { mutableStateOf(0.dp) }
@@ -137,28 +145,25 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
     } else {
         sides.add(WindowInsets(bottom = sheetHeight + margin))
     }
-    // Fitted pins stay clear of the speed pill and gear on top, and of the card in landscape.
-    val covered = safe.asPaddingValues().calculateTopPadding() + margin + MapPillItemSize
+    // Fitted points stay clear of the floating pieces: the top row, and the card below or beside the map.
+    val insets = safe.asPaddingValues()
+    val fitTop = insets.calculateTopPadding() + margin + MapPillItemSize
+    val fitBottom = if (landscape) 0.dp else insets.calculateBottomPadding() + margin + sheetHeight
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             MapSurface(
                 state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM,
                 following = map.following, onUserPan = map.onUserPan,
-                pins = pins, selectedPin = state.place?.id,
-                onPin = { id -> pins.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
-                fit = map.fit, fitTopInset = covered, fitStartInset = besideSheet, attributionInsets = attribution,
+                pins = pins, selectedPin = homeSelectedPin(state),
+                onPin = { id -> filtered.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
+                fit = map.fit, fitTopInset = fitTop, fitStartInset = besideSheet, fitBottomInset = fitBottom,
+                attributionInsets = attribution,
             )
             TopScrim(Modifier.align(Alignment.TopCenter))
             Box(Modifier.fillMaxSize().windowInsetsPadding(safe).padding(margin)) {
-                Row(
-                    Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = besideSheet),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SpeedReadout(state.speed, settings.units, ReadoutTone.NORMAL, ReadoutShape.PILL)
-                    Spacer(Modifier.weight(1f))
-                    RoundIconButton(Icons.Rounded.Settings, "Settings", actions.onOpenSettings)
-                }
+                val speed = @Composable { SpeedReadout(state.speed, settings.units, ReadoutTone.NORMAL, ReadoutShape.PILL) }
+                val gear = @Composable { RoundIconButton(Icons.Rounded.Settings, "Settings", actions.onOpenSettings) }
                 val sheet = @Composable { sheetModifier: Modifier ->
                     ModernSheet(
                         expanded = expanded,
@@ -167,24 +172,32 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
                         full = {
                             Full(state, settings, actions, filtered, typing, close) { picked ->
                                 actions.onSelect(picked)
-                                typing = false
-                                searchOpen = false
+                                collapse()
                             }
                         },
                         modifier = sheetModifier,
                     )
                 }
-                val measure = Modifier.onSizeChanged { if (!expanded) sheetHeight = with(density) { it.height.toDp() } }
                 if (landscape) {
-                    sheet(Modifier.align(Alignment.BottomStart).width(SheetWidth))
+                    Box(Modifier.align(Alignment.TopEnd)) { gear() }
+                    Column(Modifier.align(Alignment.TopStart).width(SheetWidth), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                        speed()
+                        sheet(Modifier.fillMaxWidth())
+                    }
                     if (!map.following) Recenter(map.onRecenter, Modifier.align(Alignment.BottomEnd))
                 } else {
+                    Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        speed()
+                        Spacer(Modifier.weight(1f))
+                        gear()
+                    }
                     Column(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(Space.s),
                     ) {
                         if (!map.following && !expanded) Recenter(map.onRecenter)
+                        val measure = Modifier.onSizeChanged { if (!expanded) sheetHeight = with(density) { it.height.toDp() } }
                         sheet(Modifier.fillMaxWidth().then(measure))
                     }
                 }
@@ -228,6 +241,7 @@ private fun RaisedRow(onClick: () -> Unit, modifier: Modifier = Modifier, conten
         onClick = onClick,
         shape = RoundedCornerShape(RowCorner),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier.fillMaxWidth().heightIn(min = RowHeight).knobFocus(RowCorner),
     ) {
         Row(

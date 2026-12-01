@@ -34,7 +34,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Route
-import app.materialdrive.core.places.NearbyPlace
 import app.materialdrive.core.settings.MarkerStyle
 import app.materialdrive.ui.theme.routeLineColor
 import com.google.gson.JsonParser
@@ -70,6 +69,9 @@ private const val CAR_IMAGE = "md-car"
 private const val BUILDINGS_LAYER = "md-buildings-3d"
 private const val PINS_SOURCE = "md-pins-source"
 private const val PINS_LAYER = "md-pins-layer"
+private const val SINGLE_FIT_DEG = 0.001
+
+data class MapPin(val id: String, val at: LatLon)
 private const val LOOK_AHEAD_FRACTION = 0.3f
 private const val TILT_DEGREES = 55.0
 private const val CAR_ICON_SCALE = 0.55f
@@ -87,12 +89,13 @@ fun MapSurface(
     following: Boolean = true,
     onUserPan: () -> Unit = {},
     marker: MarkerStyle = LocalMarkerStyle.current,
-    pins: List<NearbyPlace> = emptyList(),
+    pins: List<MapPin> = emptyList(),
     selectedPin: String? = null,
     onPin: (String) -> Unit = {},
     fit: List<LatLon>? = null,
     fitTopInset: Dp = 0.dp,
     fitStartInset: Dp = 0.dp,
+    fitBottomInset: Dp = 0.dp,
     attributionInsets: WindowInsets = WindowInsets(0),
 ) {
     val context = LocalContext.current
@@ -263,14 +266,17 @@ fun MapSurface(
         val pad = (FIT_PADDING_DP * density).toInt()
         val top = pad + (fitTopInset.value * density).toInt()
         val start = pad + (fitStartInset.value * density).toInt()
-        val target = if (points.size == 1) {
-            CameraPosition.Builder().target(LatLng(points[0].lat, points[0].lon)).zoom(zoom).build()
-        } else {
-            runCatching {
-                val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
-                m.getCameraForLatLngBounds(bounds, intArrayOf(start, top, pad, pad))
-            }.getOrNull() ?: return@LaunchedEffect
-        }
+        val bottom = pad + (fitBottomInset.value * density).toInt()
+        val target = runCatching {
+            // A single point gets a small box around it, so it lands in the clear area like a list does.
+            val bounds = if (points.size == 1) {
+                val p = points[0]
+                LatLngBounds.from(p.lat + SINGLE_FIT_DEG, p.lon + SINGLE_FIT_DEG, p.lat - SINGLE_FIT_DEG, p.lon - SINGLE_FIT_DEG)
+            } else {
+                LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
+            }
+            m.getCameraForLatLngBounds(bounds, intArrayOf(start, top, pad, bottom))
+        }.getOrNull() ?: return@LaunchedEffect
         m.setPadding(0, 0, 0, 0)
         val camera = CameraPosition.Builder(target).zoom(minOf(target.zoom, zoom)).bearing(0.0).tilt(0.0).build()
         m.animateCamera(CameraUpdateFactory.newCameraPosition(camera), 1000)

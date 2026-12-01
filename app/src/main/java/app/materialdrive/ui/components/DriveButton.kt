@@ -15,8 +15,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -25,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,11 +39,19 @@ import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.ui.theme.DriveMotion
 import app.materialdrive.ui.theme.LocalUiStyle
 import app.materialdrive.ui.theme.MaterialDriveTheme
+import app.materialdrive.ui.theme.ModernFilledContainer
+import app.materialdrive.ui.theme.ModernFilledContent
 
 enum class DriveButtonStyle { Filled, Tonal, Outlined }
 
 private val PressedCorner = 16.dp
 private val ModernCorner = 14.dp
+
+fun filledButtonContainer(scheme: ColorScheme, style: UiStyle): Color =
+    if (style == UiStyle.MODERN) ModernFilledContainer else scheme.primary
+
+fun filledButtonContent(scheme: ColorScheme, style: UiStyle): Color =
+    if (style == UiStyle.MODERN) ModernFilledContent else scheme.onPrimary
 
 @Composable
 fun DriveButton(
@@ -85,7 +97,7 @@ fun DriveButton(
     val content: @Composable RowScope.() -> Unit = {
         if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) Text(label, color = LocalContentColor.current, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
     ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
@@ -118,7 +130,7 @@ private fun ModernDriveButton(
     val content: @Composable RowScope.() -> Unit = {
         if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) Text(label, color = LocalContentColor.current, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
 }
@@ -135,10 +147,18 @@ private fun ButtonFor(
     content: @Composable RowScope.() -> Unit,
 ) {
     when (style) {
-        DriveButtonStyle.Filled -> Button(
-            onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
-            contentPadding = padding, interactionSource = interaction, content = content,
-        )
+        DriveButtonStyle.Filled -> {
+            val scheme = MaterialTheme.colorScheme
+            val look = LocalUiStyle.current
+            Button(
+                onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = filledButtonContainer(scheme, look),
+                    contentColor = filledButtonContent(scheme, look),
+                ),
+                contentPadding = padding, interactionSource = interaction, content = content,
+            )
+        }
         DriveButtonStyle.Tonal -> FilledTonalButton(
             onClick = onClick, modifier = sized, enabled = enabled, shape = shape,
             contentPadding = padding, interactionSource = interaction, content = content,

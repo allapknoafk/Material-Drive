@@ -9,3 +9,6 @@ fun shouldFollow(lastGestureMs: Long?, nowMs: Long, autoResume: Boolean): Boolea
 
 fun fitPoints(position: LatLon?, pins: List<LatLon>): List<LatLon>? =
     if (pins.isEmpty()) null else listOfNotNull(position) + pins
+
+fun homeFit(position: LatLon?, nearby: List<LatLon>, pick: LatLon?): List<LatLon>? =
+    fitPoints(position, nearby) ?: pick?.let { listOf(it) }

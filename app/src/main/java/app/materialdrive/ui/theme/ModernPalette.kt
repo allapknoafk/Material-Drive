@@ -18,6 +18,10 @@ private val AMOLED = ModernColors(0xFF000000, 0xFF121214, 0xFF1C1C1F, 0xFFF2F2F5
 
 private const val CONTAINER_MIX = 0.15
 
+// Filled buttons keep the deep light-theme accent with white text in every theme, since some screens lift dark text.
+val ModernFilledContainer = Color(LIGHT.accent)
+val ModernFilledContent = Color(LIGHT.onAccent)
+
 fun modernPalette(mode: ThemeMode): DrivePalette {
     val c = when (mode) {
         ThemeMode.LIGHT -> LIGHT

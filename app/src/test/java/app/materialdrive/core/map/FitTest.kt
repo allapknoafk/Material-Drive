@@ -25,4 +25,19 @@ class FitTest {
         assertNull(fitPoints(me, emptyList()))
         assertNull(fitPoints(null, emptyList()))
     }
+
+    @Test
+    fun a_picked_place_is_fitted_on_its_own() {
+        assertEquals(listOf(a), homeFit(me, emptyList(), a))
+    }
+
+    @Test
+    fun an_open_list_wins_over_the_pick() {
+        assertEquals(listOf(me, b), homeFit(me, listOf(b), a))
+    }
+
+    @Test
+    fun nothing_to_fit_without_a_list_or_a_pick() {
+        assertNull(homeFit(me, emptyList(), null))
+    }
 }

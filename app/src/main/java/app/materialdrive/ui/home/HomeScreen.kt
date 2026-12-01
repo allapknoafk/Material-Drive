@@ -42,7 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.map.HOME_ZOOM
 import app.materialdrive.core.map.MapSurface
-import app.materialdrive.core.map.fitPoints
+import app.materialdrive.core.map.homeFit
 import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
@@ -113,9 +113,8 @@ fun HomeScreen(
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val map = rememberMapControl(state)
     val filtered = remember(state.nearby, state.filter) { state.filtered }
-    BackHandler(enabled = state.place != null || state.category != null) {
-        if (state.place != null) actions.onClearPlace() else actions.onCloseNearby()
-    }
+    val back = backStep(state, sheetOpen = false)
+    BackHandler(enabled = back != null) { back?.let { runBackStep(it, actions) } }
     val view = HomeView(state, settings, actions, map, filtered, map.fit)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
@@ -134,8 +133,9 @@ internal class MapControl(
 @Composable
 internal fun rememberMapControl(state: HomeUiState): MapControl {
     var lastGesture by rememberSaveable { mutableStateOf<Long?>(null) }
-    // Only a new list fits; filtering or a new fix keeps the camera where it is.
-    val fit = remember(state.nearby) { fitPoints(state.position, state.nearby.map { it.at }) }
+    val pick = state.selected?.takeIf { state.place == null }?.at
+    // Only a new list or pick fits; filtering or a new fix keeps the camera where it is.
+    val fit = remember(state.nearby, pick) { homeFit(state.position, state.nearby.map { it.at }, pick) }
     var hadFit by remember { mutableStateOf(false) }
     LaunchedEffect(fit) {
         // A fit pauses following so the next fix doesn't pull the camera back; closing the list resumes it.
@@ -180,10 +180,16 @@ internal fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) 
     }
 }
 
-internal fun mapPins(state: HomeUiState, filtered: List<NearbyPlace>): List<NearbyPlace> {
-    val list = if (state.category != null) filtered else emptyList()
-    val place = state.place ?: return list
-    return if (list.any { it.id == place.id }) list else list + place
+internal fun runBackStep(step: BackStep, actions: HomeActions, collapse: () -> Unit = {}) {
+    when (step) {
+        BackStep.CLEAR_PLACE -> actions.onClearPlace()
+        BackStep.CLOSE_LIST -> {
+            actions.onCloseNearby()
+            collapse()
+        }
+        BackStep.COLLAPSE -> collapse()
+        BackStep.CLEAR_PICK -> actions.onQueryChange("")
+    }
 }
 
 @Composable
@@ -191,7 +197,7 @@ private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier
     val state = view.state
     val actions = view.actions
     val map = view.map
-    val pins = mapPins(state, view.filtered)
+    val pins = homePins(state, view.filtered)
     val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
     // Fitted pins stay clear of the pill and chips floating over the top.
     val covered = insets.asPaddingValues().calculateTopPadding() + margin + PillHeight + Space.s + ChipHeight
@@ -199,8 +205,8 @@ private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier
         MapSurface(
             state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM,
             following = map.following, onUserPan = map.onUserPan,
-            pins = pins, selectedPin = state.place?.id,
-            onPin = { id -> pins.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
+            pins = pins, selectedPin = homeSelectedPin(state),
+            onPin = { id -> view.filtered.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
             fit = view.fit, fitTopInset = covered, attributionInsets = insets,
         )
         TopScrim(Modifier.align(Alignment.TopCenter))

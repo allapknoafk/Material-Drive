@@ -70,6 +70,7 @@ import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.ReviewsState
 import app.materialdrive.ui.home.filtered
+import app.materialdrive.ui.home.resultLines
 import app.materialdrive.ui.theme.LocalUiStyle
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
@@ -80,7 +81,7 @@ import java.time.format.DateTimeFormatter
 private val ModernCorner = 14.dp
 private val RowHeight = 48.dp
 
-fun driveButtonLabel(selected: Place?): String = selected?.let { "Drive · ${it.name}" } ?: "Drive"
+fun driveButtonLabel(selected: Place?): String = selected?.let { "Drive · ${resultLines(it.name).first}" } ?: "Drive"
 
 @Composable
 fun HomeDriveButton(place: Place?, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -258,6 +259,8 @@ internal fun PlaceRow(name: String, subtitle: String, selected: Boolean, onClick
         interactionSource = jiggler.source,
         shape = RoundedCornerShape(corner),
         color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+        // Explicit: in Modern the raised colour equals surfaceVariant, which would pick the dim secondary text.
+        contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
         modifier = Modifier.fillMaxWidth().then(jiggler.modifier).knobFocus(corner),
     ) {
         Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {

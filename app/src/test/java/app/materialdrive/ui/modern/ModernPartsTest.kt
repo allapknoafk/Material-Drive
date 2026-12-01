@@ -12,9 +12,9 @@ import org.junit.Test
 class ModernPartsTest {
     @Test
     fun glass_is_a_little_clearer_on_amoled() {
-        assertEquals(0.85f, glassAlpha(ThemeMode.LIGHT))
-        assertEquals(0.85f, glassAlpha(ThemeMode.DARK))
-        assertEquals(0.80f, glassAlpha(ThemeMode.AMOLED))
+        assertEquals(0.92f, glassAlpha(ThemeMode.LIGHT))
+        assertEquals(0.92f, glassAlpha(ThemeMode.DARK))
+        assertEquals(0.90f, glassAlpha(ThemeMode.AMOLED))
     }
 
     @Test
@@ -26,6 +26,9 @@ class ModernPartsTest {
                 val ratio = contrastRatio(scheme.onSurface, glass.compositeOver(backdrop))
                 assertTrue("$mode over $backdrop: $ratio", ratio >= 4.5)
             }
+            val matching = if (mode == ThemeMode.LIGHT) Color.White else Color.Black
+            val secondary = contrastRatio(scheme.onSurfaceVariant, glass.compositeOver(matching))
+            assertTrue("$mode secondary over its own map: $secondary", secondary >= 4.5)
         }
     }
 }

@@ -47,7 +47,7 @@ private val CardCorner = 16.dp
 private val CardShadow = 4.dp
 private const val SHEET_MS = 180
 
-fun glassAlpha(mode: ThemeMode): Float = if (mode == ThemeMode.AMOLED) 0.80f else 0.85f
+fun glassAlpha(mode: ThemeMode): Float = if (mode == ThemeMode.AMOLED) 0.90f else 0.92f
 
 @Composable
 fun ModernCard(modifier: Modifier = Modifier, glass: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
