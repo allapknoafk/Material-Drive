@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import app.materialdrive.core.map.HOME_ZOOM
 import app.materialdrive.core.map.MapSurface
 import app.materialdrive.core.map.homeFit
-import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.places.NearbyPlace
@@ -132,20 +131,20 @@ internal class MapControl(
 
 @Composable
 internal fun rememberMapControl(state: HomeUiState): MapControl {
-    var lastGesture by rememberSaveable { mutableStateOf<Long?>(null) }
+    var paused by rememberSaveable { mutableStateOf(false) }
     val pick = state.selected?.takeIf { state.place == null }?.at
     // Only a new list or pick fits; filtering or a new fix keeps the camera where it is.
     val fit = remember(state.nearby, pick) { homeFit(state.position, state.nearby.map { it.at }, pick) }
     var hadFit by remember { mutableStateOf(false) }
     LaunchedEffect(fit) {
         // A fit pauses following so the next fix doesn't pull the camera back; closing the list resumes it.
-        if (fit != null) lastGesture = System.currentTimeMillis() else if (hadFit) lastGesture = null
+        if (fit != null) paused = true else if (hadFit) paused = false
         hadFit = fit != null
     }
     return MapControl(
-        following = shouldFollow(lastGesture, System.currentTimeMillis(), autoResume = false),
-        onUserPan = { lastGesture = System.currentTimeMillis() },
-        onRecenter = { lastGesture = null },
+        following = !paused,
+        onUserPan = { paused = true },
+        onRecenter = { paused = false },
         fit = fit,
     )
 }

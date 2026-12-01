@@ -117,7 +117,7 @@ fun MapSurface(
             isFocusable = false
             isFocusableInTouchMode = false
             defaultFocusHighlightEnabled = false
-            // Keep vertical drags from scrolling a parent; MapLibre still gets the gesture.
+            // Keep drags from scrolling a parent; MapLibre still gets the gesture.
             setOnTouchListener { v, event ->
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) v.parent?.requestDisallowInterceptTouchEvent(true)
                 false
@@ -156,24 +156,29 @@ fun MapSurface(
     }
 
     val panned by rememberUpdatedState(onUserPan)
-    LaunchedEffect(map) {
-        map?.addOnCameraMoveStartedListener { reason ->
+    DisposableEffect(map) {
+        val m = map ?: return@DisposableEffect onDispose { }
+        val listener = MapLibreMap.OnCameraMoveStartedListener { reason ->
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) panned()
         }
+        m.addOnCameraMoveStartedListener(listener)
+        onDispose { m.removeOnCameraMoveStartedListener(listener) }
     }
 
     val pinTapped by rememberUpdatedState(onPin)
-    LaunchedEffect(map) {
-        val m = map ?: return@LaunchedEffect
+    DisposableEffect(map) {
+        val m = map ?: return@DisposableEffect onDispose { }
         // A finger-sized box, since the pins are only a few dp across.
         val slop = 12 * context.resources.displayMetrics.density
-        m.addOnMapClickListener { latLng ->
+        val listener = MapLibreMap.OnMapClickListener { latLng ->
             val p = m.projection.toScreenLocation(latLng)
             val hit = m.queryRenderedFeatures(RectF(p.x - slop, p.y - slop, p.x + slop, p.y + slop), PINS_LAYER)
-            val id = hit.firstNotNullOfOrNull { it.getStringProperty("id") } ?: return@addOnMapClickListener false
+            val id = hit.firstNotNullOfOrNull { it.getStringProperty("id") } ?: return@OnMapClickListener false
             pinTapped(id)
             true
         }
+        m.addOnMapClickListener(listener)
+        onDispose { m.removeOnMapClickListener(listener) }
     }
 
     LaunchedEffect(map, styleUrl, styles.blackBackground, marker, routeColor, carColor, carDetail, buildingColor) {
@@ -305,7 +310,9 @@ fun MapSurface(
             if (!shouldIdleMove(before, view)) return@LaunchedEffect
             val now = m.cameraPosition
             val want = idleCamera(zoom, headingUp, tilted, bearingDeg)
-            val camera = CameraPosition.Builder(now).zoom(want.zoom).bearing(want.bearing).tilt(want.tilt).build()
+            // Drop the look-ahead padding left over from following a fix.
+            val camera = CameraPosition.Builder(now).zoom(want.zoom).bearing(want.bearing).tilt(want.tilt)
+                .padding(0.0, 0.0, 0.0, 0.0).build()
             m.animateCamera(CameraUpdateFactory.newCameraPosition(camera), 1000)
             return@LaunchedEffect
         }

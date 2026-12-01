@@ -25,6 +25,8 @@ import app.materialdrive.core.trip.TripSnapshot
 import app.materialdrive.core.trip.TripStore
 import app.materialdrive.core.units.mpsToSpeed
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface ReviewsState {
     data object Idle : ReviewsState
@@ -71,6 +74,7 @@ class HomeViewModel(
     private val settings: SettingsStore,
     private val places: PlacesClient,
     private val reviews: ReviewsClient,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(HomeUiState())
@@ -171,7 +175,7 @@ class HomeViewModel(
                 is ReviewsResult.Ok -> ReviewsState.Loaded(result.summary)
                 is ReviewsResult.Failure -> ReviewsState.Failed(result.reason)
             }
-            _ui.update { it.copy(reviews = state) }
+            _ui.update { if (it.place == p) it.copy(reviews = state) else it }
         }
     }
 
@@ -199,7 +203,7 @@ class HomeViewModel(
         previewJob = viewModelScope.launch {
             val lifetime = tripStore.lifetimeMeters.first()
             val last = tripStore.lastTrip.first()
-            val start = runCatching { location.lastKnown() }.getOrNull() ?: tripStore.lastPosition.first()
+            val start = withContext(io) { runCatching { location.lastKnown() }.getOrNull() } ?: tripStore.lastPosition.first()
             _ui.update { it.copy(lifetimeMeters = lifetime, lastTrip = last, position = start ?: it.position) }
             if (_ui.value.nearbyNeedsLocation) loadNearby()
             try {

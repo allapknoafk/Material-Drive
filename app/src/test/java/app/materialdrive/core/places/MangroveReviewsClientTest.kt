@@ -94,6 +94,17 @@ class MangroveReviewsClientTest {
     }
 
     @Test
+    fun a_non_finite_rating_only_loses_that_reviews_stars() = runTest {
+        val body = """{"reviews":[
+            {"payload":{"sub":"geo:1,2","rating":"NaN","opinion":"odd","iat":200}},
+            {"payload":{"sub":"geo:1,2","rating":"Infinity","opinion":"odder","iat":100}},
+            {"payload":{"sub":"geo:1,2","rating":80,"opinion":"fine","iat":300}}]}"""
+        val reviews = ok(client { it.respond(200, body) }.reviews(place())).reviews
+        assertEquals(listOf(4, null, null), reviews.map { it.stars })
+        assertEquals(listOf("fine", "odd", "odder"), reviews.map { it.text })
+    }
+
+    @Test
     fun missing_opinion_is_null_text() = runTest {
         val reviews = ok(client(::fixture).reviews(place())).reviews
         assertTrue(reviews.any { it.text == null })

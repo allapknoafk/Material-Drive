@@ -1,5 +1,6 @@
 package app.materialdrive.ui.home
 
+import app.materialdrive.core.location.LocationSource
 import app.materialdrive.core.nav.Geocoder
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
@@ -20,8 +21,15 @@ import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.TestRoute
 import app.materialdrive.fakes.ThrowingLocationSource
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -71,6 +79,25 @@ class HomeViewModelTest {
         }
     }
 
+    // A reply that still lands after its job is cancelled, like a call that ignores cancellation.
+    private class StubbornReviewsClient(private val result: ReviewsResult) : ReviewsClient {
+        private var reply: Continuation<Unit>? = null
+        override suspend fun reviews(place: NearbyPlace): ReviewsResult {
+            suspendCoroutine { reply = it }
+            return result
+        }
+        fun answer() = reply!!.resume(Unit)
+    }
+
+    // Runs on the test scheduler but marks what it runs, standing in for the IO pool.
+    private class MarkingDispatcher(private val inner: CoroutineDispatcher) : CoroutineDispatcher() {
+        var active = false
+        override fun dispatch(context: CoroutineContext, block: Runnable) = inner.dispatch(context) {
+            active = true
+            try { block.run() } finally { active = false }
+        }
+    }
+
     private fun nearbyPlace(id: String, name: String, cuisine: String? = null) = NearbyPlace(
         id = id, name = name, at = LatLon(39.80, -89.60), category = PlaceCategory.RESTAURANT,
         cuisine = cuisine, openingHours = null, phone = null, website = null, address = null,
@@ -84,18 +111,18 @@ class HomeViewModelTest {
     private val main = Place("Main Street, Springfield", LatLon(39.78, -89.65))
     private val oak = Place("Oak Avenue, Springfield", LatLon(39.79, -89.66))
 
-    private class Rig(result: SearchResult) {
+    private class Rig(result: SearchResult, io: CoroutineDispatcher) {
         val geocoder = FakeGeocoder(result)
         val places = FakePlacesClient(PlacesResult.Ok(emptyList()))
         val reviews = FakeReviewsClient(ReviewsResult.Ok(ReviewSummary(null, 0, emptyList())))
         val location = FakeLocationSource()
         val trips = FakeTripStore()
         val media = FakeMedia()
-        val vm = HomeViewModel(geocoder, location, trips, media, FakeSettingsStore(), places, reviews)
+        val vm = HomeViewModel(geocoder, location, trips, media, FakeSettingsStore(), places, reviews, io)
         val ui get() = vm.ui.value
     }
 
-    private fun rig(result: SearchResult = SearchResult.Ok(listOf(main, oak))) = Rig(result)
+    private fun rig(result: SearchResult = SearchResult.Ok(listOf(main, oak))) = Rig(result, dispatcher)
 
     @Test
     fun typing_clears_selection_results_and_error() = runTest(dispatcher) {
@@ -195,10 +222,30 @@ class HomeViewModelTest {
             FakeGeocoder(SearchResult.Ok(emptyList())),
             ThrowingLocationSource(IllegalArgumentException("provider doesn't exist: gps")),
             FakeTripStore(), FakeMedia(), FakeSettingsStore(),
-            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)),
+            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)), dispatcher,
         )
         vm.startPreview(); runCurrent()
         assertNull(vm.ui.value.position)
+    }
+
+    @Test
+    fun the_last_known_location_is_read_off_the_main_thread() = runTest(dispatcher) {
+        val io = MarkingDispatcher(dispatcher)
+        val readOnIo = mutableListOf<Boolean>()
+        val source = object : LocationSource {
+            override fun fixes() = emptyFlow<LocationFix>()
+            override fun lastKnown(): LatLon {
+                readOnIo += io.active
+                return LatLon(1.0, 2.0)
+            }
+        }
+        val vm = HomeViewModel(
+            FakeGeocoder(SearchResult.Ok(emptyList())), source, FakeTripStore(), FakeMedia(), FakeSettingsStore(),
+            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)), io,
+        )
+        vm.startPreview(); runCurrent()
+        assertEquals(listOf(true), readOnIo)
+        assertEquals(LatLon(1.0, 2.0), vm.ui.value.position)
     }
 
     @Test
@@ -330,6 +377,21 @@ class HomeViewModelTest {
         r.reviews.gate.complete(Unit); runCurrent()
         assertEquals(taqueria, r.ui.place)
         assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
+    fun a_late_reply_for_another_place_is_dropped() = runTest(dispatcher) {
+        val reviews = StubbornReviewsClient(ReviewsResult.Ok(summary))
+        val vm = HomeViewModel(
+            FakeGeocoder(SearchResult.Ok(emptyList())), FakeLocationSource(), FakeTripStore(), FakeMedia(),
+            FakeSettingsStore(), FakePlacesClient(PlacesResult.Ok(emptyList())), reviews, dispatcher,
+        )
+        vm.selectNearby(luigi)
+        vm.loadReviews(); runCurrent()
+        vm.selectNearby(taqueria)
+        reviews.answer(); runCurrent()
+        assertEquals(taqueria, vm.ui.value.place)
+        assertEquals(ReviewsState.Idle, vm.ui.value.reviews)
     }
 
     @Test

@@ -60,7 +60,7 @@ class MangroveReviewsClient(
         list.mapNotNull { ((it as? JsonObject)?.get("payload") as? JsonObject) }
             .map { p ->
                 Review(
-                    stars = (p["rating"] as? JsonPrimitive)?.doubleOrNull?.let { (it / 20.0).roundToInt().coerceIn(1, 5) },
+                    stars = (p["rating"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }?.let { (it / 20.0).roundToInt().coerceIn(1, 5) },
                     text = (p["opinion"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() },
                     date = (p["iat"] as? JsonPrimitive)?.longOrNull?.let { Instant.ofEpochSecond(it) },
                 )
