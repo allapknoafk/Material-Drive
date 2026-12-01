@@ -18,7 +18,18 @@ data class MapStyles(
 
 val LocalMapStyles = staticCompositionLocalOf { MapStyles() }
 
-const val MODERN_MAP_STYLE_LIGHT = Servers.MAP_STYLE_LIGHT
+const val MODERN_MAP_STYLE_LIGHT = "https://tiles.openfreemap.org/styles/positron"
+
+// Positron is all greys; a little green and blue makes it read as a place.
+private val POSITRON_TINTS = mapOf(
+    "park" to "#dcebd6",
+    "landcover_wood" to "#d2e4cc",
+    "water" to "#bcd6ea",
+    "waterway" to "#a8c8e2",
+)
+
+fun styleTints(styleUrl: String): Map<String, String> =
+    if (styleUrl == MODERN_MAP_STYLE_LIGHT) POSITRON_TINTS else emptyMap()
 
 const val LABEL_SCALE = 1.2f
 

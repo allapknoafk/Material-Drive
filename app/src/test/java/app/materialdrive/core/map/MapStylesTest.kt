@@ -19,6 +19,18 @@ class MapStylesTest {
         assertEquals(Servers.MAP_STYLE_DARK, mapStylesFor(Settings(style = UiStyle.MODERN)).dark)
     }
 
+    @Test fun modernLightIsTintedPositron() {
+        assertEquals("https://tiles.openfreemap.org/styles/positron", MODERN_MAP_STYLE_LIGHT)
+        val tints = styleTints(MODERN_MAP_STYLE_LIGHT)
+        assertEquals(setOf("park", "landcover_wood", "water", "waterway"), tints.keys)
+        assertTrue(tints.values.all { it.matches(Regex("#[0-9a-f]{6}")) })
+    }
+
+    @Test fun otherStylesKeepTheirOwnColors() {
+        assertEquals(emptyMap<String, String>(), styleTints(Servers.MAP_STYLE_LIGHT))
+        assertEquals(emptyMap<String, String>(), styleTints(Servers.MAP_STYLE_DARK))
+    }
+
     @Test fun customStyleWinsInBothLooks() {
         val url = "https://t.example.org/s.json"
         val custom = Settings(style = UiStyle.MODERN, mapStyleLight = url)

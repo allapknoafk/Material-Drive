@@ -49,6 +49,7 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.BackgroundLayer
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillExtrusionLayer
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.LineLayer
@@ -183,6 +184,7 @@ fun MapSurface(
         m.uiSettings.isCompassEnabled = false
         m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             scaleLabels(style)
+            tint(style, styleTints(styleUrl))
             if (styles.blackBackground) {
                 (style.getLayer("background") as? BackgroundLayer)?.setProperties(PropertyFactory.backgroundColor("#000000"))
             }
@@ -342,6 +344,16 @@ fun MapSurface(
                 .windowInsetsPadding(attributionInsets)
                 .padding(start = 8.dp, bottom = 4.dp),
         )
+    }
+}
+
+private fun tint(style: Style, colors: Map<String, String>) {
+    for ((id, color) in colors) {
+        when (val layer = style.getLayer(id)) {
+            is FillLayer -> layer.setProperties(PropertyFactory.fillColor(color))
+            is LineLayer -> layer.setProperties(PropertyFactory.lineColor(color))
+            else -> Unit
+        }
     }
 }
 
