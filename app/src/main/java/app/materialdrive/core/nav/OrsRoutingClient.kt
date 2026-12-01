@@ -1,5 +1,6 @@
 package app.materialdrive.core.nav
 
+import app.materialdrive.core.net.await
 import app.materialdrive.core.settings.Servers
 import java.io.IOException
 import kotlinx.serialization.SerialName

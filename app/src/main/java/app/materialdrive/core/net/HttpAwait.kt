@@ -1,4 +1,4 @@
-package app.materialdrive.core.nav
+package app.materialdrive.core.net
 
 import java.io.IOException
 import kotlin.coroutines.resume

@@ -1,0 +1,194 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-01T08:31:44Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1648518353,
+   "lat": 36.5991095,
+   "lon": -121.8948395,
+   "tags": {
+    "addr:city": "Monterey",
+    "addr:housenumber": "434",
+    "addr:postcode": "93940",
+    "addr:state": "CA",
+    "addr:street": "Alvarado Street",
+    "amenity": "restaurant",
+    "contact:yelp": "https://www.yelp.com/biz/rosines-restaurant-monterey",
+    "name": "Rosine's",
+    "opening_hours": "08:00-21:00",
+    "outdoor_seating": "yes",
+    "phone": "+1-831-375-1400",
+    "website": "https://www.rosinesmonterey.com/",
+    "website:menu": "https://www.rosinesmonterey.com/our-menus.htm"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1870657490,
+   "lat": 36.6007554,
+   "lon": -121.8940264,
+   "tags": {
+    "addr:housenumber": "301",
+    "addr:street": "Alvarado Street",
+    "amenity": "restaurant",
+    "cuisine": "italian",
+    "email": "dine@cibo.com",
+    "name": "Cibo Ristorante Italiano",
+    "opening_hours": "Mo-Su 16:00-01:30",
+    "website": "https://cibo.com/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2375546068,
+   "lat": 36.6161589,
+   "lon": -121.900285,
+   "tags": {
+    "addr:housenumber": "700",
+    "addr:postcode": "93940",
+    "addr:street": "Cannery Row",
+    "addr:suite": "A",
+    "amenity": "restaurant",
+    "cuisine": "american",
+    "level": "0",
+    "name": "Sly McFly's",
+    "phone": "+1-831-649-8050;+1-831-649-8051",
+    "website": "https://slymcflys.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11020926019,
+   "lat": 36.5845822,
+   "lon": -121.8988414,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "hawaiian",
+    "name": "Kona",
+    "website": "www.konamonterey.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 152295671,
+   "center": {
+    "lat": 36.5980574,
+    "lon": -121.8946482
+   },
+   "tags": {
+    "addr:city": "Monterey",
+    "addr:housenumber": "487",
+    "addr:postcode": "93940",
+    "addr:state": "CA",
+    "addr:street": "Alvarado Street",
+    "amenity": "restaurant",
+    "building": "retail",
+    "building:levels": "1",
+    "cuisine": "ramen;japanese;korean",
+    "height": "4",
+    "indoor_seating": "yes",
+    "name": "Toribashi",
+    "opening_hours": "Mo-Fr 11:00-14:00,17:00-20:00; Sa-Su 11:00-14:30,17:00-20:30",
+    "outdoor_seating": "no",
+    "phone": "+1-831-643-9556",
+    "website": "https://toribashi.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 152297403,
+   "center": {
+    "lat": 36.5997726,
+    "lon": -121.895462
+   },
+   "tags": {
+    "addr:city": "Monterey",
+    "addr:country": "US",
+    "addr:housenumber": "414",
+    "addr:postcode": "93940",
+    "addr:state": "CA",
+    "addr:street": "Calle Principal",
+    "amenity": "restaurant",
+    "building": "yes",
+    "building:part": "no",
+    "name": "Montrio Bistro",
+    "wikidata": "Q60061637"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12882698035,
+   "lat": 36.60347,
+   "lon": -121.8944646,
+   "tags": {
+    "addr:city": "Monterey",
+    "addr:housenumber": "136",
+    "addr:postcode": "93940",
+    "addr:state": "CA",
+    "addr:street": "Olivier Street",
+    "amenity": "restaurant",
+    "brand": "Benihana",
+    "brand:wikidata": "Q4887996",
+    "cuisine": "japanese;steak",
+    "level": "2",
+    "name": "Benihana",
+    "opening_hours:signed": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 558782622,
+   "center": {
+    "lat": 36.613012,
+    "lon": -121.9009798
+   },
+   "tags": {
+    "addr:housenumber": "530",
+    "addr:postcode": "93940",
+    "addr:street": "Lighthouse Avenue",
+    "amenity": "fast_food",
+    "building": "yes",
+    "cuisine": "mexican",
+    "name": "Taquería de Mar",
+    "name:es": "Taqueria del Mar",
+    "opening_hours": "Mo-Sa 11:30-21:00; Su 11:30-04:00",
+    "phone": "+1-831-372-7887"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1648518414,
+   "lat": 36.5985669,
+   "lon": -121.8949548,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "mexican",
+    "indoor_seating": "yes",
+    "outdoor_seating": "yes",
+    "panoramax": "2b208023-f6f2-4955-8e80-3fe97f91e36e"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7598773499,
+   "lat": 36.5833619,
+   "lon": -121.8958004,
+   "tags": {
+    "addr:city": "Monterey",
+    "addr:housenumber": "630",
+    "addr:postcode": "93940",
+    "addr:state": "CA",
+    "addr:street": "Del Monte Center",
+    "amenity": "restaurant",
+    "cuisine": "mediterranean",
+    "name": "Dametra Fresh Mediterranean",
+    "website": "https://dametra.com/"
+   }
+  }
+ ]
+}
