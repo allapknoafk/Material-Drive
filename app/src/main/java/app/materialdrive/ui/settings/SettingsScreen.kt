@@ -230,7 +230,7 @@ fun SettingsScreen(
                 SettingsRow {
                     Text(
                         "Replays a scripted drive on Highway 1 in Big Sur, with a speeding burst, a GPS dropout and a turn, " +
-                            "so you can try the app indoors with no GPS or key. Start it with Material Drive on the Home screen. " +
+                            "so you can try the app indoors with no GPS or key. Start it with Drive on the Home screen. " +
                             "Turn it off for real driving.",
                         style = helpStyle, color = muted,
                     )
@@ -282,11 +282,11 @@ fun SettingsScreen(
             SettingsSection("Music") {
                 SettingsRow {
                     if (hasMusicAccess) {
-                        Text("Music controls are on.", color = muted)
+                        Text("Music controls are on.", style = helpStyle, color = muted)
                     } else {
                         Text(
                             "Allow notification access once so Material Drive can control the music app that is playing.",
-                            color = muted,
+                            style = helpStyle, color = muted,
                         )
                         DriveButton(onClick = onGrantMusicAccess, label = "Grant access", style = DriveButtonStyle.Tonal)
                     }
