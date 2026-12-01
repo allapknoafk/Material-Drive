@@ -48,17 +48,14 @@ class PlatformLocationSource(private val context: Context) : LocationSource {
     }
 
     @SuppressLint("MissingPermission")
-    override fun lastKnown(): LatLon? = try {
+    override fun lastKnown(): LatLon? {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        // Per provider: a missing GPS provider or a denied permission must not hide the other results.
         val newest = newestFix(
             listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-                .map { manager.getLastKnownLocation(it)?.toFix() },
+                .map { runCatching { manager.getLastKnownLocation(it)?.toFix() }.getOrNull() },
         )
-        newest?.let { LatLon(it.lat, it.lon) }
-    } catch (e: SecurityException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null // provider missing on this device
+        return newest?.let { LatLon(it.lat, it.lon) }
     }
 
     private companion object {

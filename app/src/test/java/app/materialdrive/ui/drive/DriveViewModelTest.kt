@@ -244,6 +244,16 @@ class DriveViewModelTest {
     }
 
     @Test
+    fun a_demo_drive_does_not_save_its_position() = drive {
+        val r = Rig(settings = Settings(demo = true))
+        r.vm.start(null); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(300.0, 31_000)); runCurrent()
+        r.vm.endDrive(); runCurrent()
+        assertEquals(0, r.trips.positionSaves)
+    }
+
+    @Test
     fun miles_shows_lifetime_at_start_plus_current_trip() = drive {
         val r = Rig(startingLifetimeM = 5000.0)
         r.vm.start(null); runCurrent()

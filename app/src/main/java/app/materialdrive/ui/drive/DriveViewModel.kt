@@ -68,6 +68,7 @@ class DriveViewModel(
     private var quietSeconds = 0
     private var lastGesture: Long? = null
     private var lastSavedAtMs: Long? = null
+    private var demoDrive = false
 
     init {
         viewModelScope.launch { settings.settings.collect { current = it } }
@@ -104,7 +105,10 @@ class DriveViewModel(
             }
         }
         driveJob = viewModelScope.launch {
-            current = settings.settings.first().also { s -> _ui.update { it.copy(demo = s.demo) } }
+            current = settings.settings.first().also { s ->
+                demoDrive = s.demo
+                _ui.update { it.copy(demo = s.demo) }
+            }
             lifetimeAtStart = tripStore.lifetimeMeters.first()
             autosaver = autosave(tripStore, { lastSnapshot }, autosaveEveryMs)
             try {
@@ -126,7 +130,7 @@ class DriveViewModel(
         routeJob?.cancel()
         job.cancel()
         viewModelScope.launch {
-            lastFix?.let { tripStore.saveLastPosition(LatLon(it.lat, it.lon)) }
+            lastFix?.takeUnless { demoDrive }?.let { tripStore.saveLastPosition(LatLon(it.lat, it.lon)) }
             autosaver?.flush()
             autosaver?.cancel()
             autosaver = null
@@ -184,7 +188,8 @@ class DriveViewModel(
         val guidance = engine?.onFix(fix)?.also { handleGuidance(it, position) }
         quietSeconds = 0
         val savedAt = lastSavedAtMs
-        if (savedAt == null || fix.timeMs - savedAt >= POSITION_SAVE_EVERY_MS) {
+        // The scripted demo route must not replace the real last position.
+        if (!demoDrive && (savedAt == null || fix.timeMs - savedAt >= POSITION_SAVE_EVERY_MS)) {
             lastSavedAtMs = fix.timeMs
             viewModelScope.launch { tripStore.saveLastPosition(position) }
         }
