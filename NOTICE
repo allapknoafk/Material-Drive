@@ -12,7 +12,8 @@ Software (linked into the app)
   OkHttp (Square)                                           Apache License 2.0
   MapLibre Native for Android                               BSD 2-Clause (with Apache 2.0 components)
   material-kolor and its Material Color Utilities port      MIT License
-  Inter typeface (The Inter Project Authors)                SIL Open Font License 1.1
+  Inter typeface, (c) 2016 The Inter Project Authors        SIL Open Font License 1.1
+    (licenses/Inter-OFL.txt, also bundled in the app's assets)
 
 Data and services (used at run time, not bundled)
   Map data: (c) OpenStreetMap contributors, under the Open Database
