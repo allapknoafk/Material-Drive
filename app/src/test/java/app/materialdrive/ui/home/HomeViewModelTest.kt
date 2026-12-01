@@ -289,6 +289,18 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun clearing_the_place_drops_destination_and_pending_reviews() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        r.vm.clearPlace()
+        r.reviews.gate.complete(Unit); runCurrent()
+        assertNull(r.ui.place)
+        assertNull(r.ui.selected)
+        assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
     fun a_failed_reviews_request_is_shown() = runTest(dispatcher) {
         val r = rig()
         r.reviews.result = ReviewsResult.Failure(RouteFailure.NETWORK)

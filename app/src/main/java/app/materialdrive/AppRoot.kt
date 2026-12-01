@@ -2,7 +2,9 @@ package app.materialdrive
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +38,9 @@ import app.materialdrive.core.demo.DemoDrive
 import app.materialdrive.core.handoff.handoffIntent
 import app.materialdrive.core.media.openNotificationAccessSettings
 import app.materialdrive.core.nav.Place
+import app.materialdrive.core.places.dialUri
+import app.materialdrive.core.places.webSearchUrl
+import app.materialdrive.core.places.websiteUri
 import app.materialdrive.core.map.LocalMapStyles
 import app.materialdrive.core.map.LocalMarkerStyle
 import app.materialdrive.core.map.mapStylesFor
@@ -105,6 +110,10 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
 
     fun leaveDrive() = go(Screen.HOME) { driveVm.endDrive() }
 
+    fun open(action: String, uri: String) {
+        runCatching { context.startActivity(Intent(action, Uri.parse(uri))) }
+    }
+
     fun updateSettings(transform: (Settings) -> Settings) {
         scope.launch { container.settings.update(transform) }
     }
@@ -166,6 +175,15 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
                             onPlay = homeVm::play, onPause = homeVm::pause, onNext = homeVm::next, onPrevious = homeVm::previous,
                             onGrantMusicAccess = { openNotificationAccessSettings(context) }, onRetryRoute = {},
                         ),
+                        onOpenCategory = homeVm::openCategory,
+                        onCloseNearby = homeVm::closeNearby,
+                        onFilterChange = homeVm::onFilterChange,
+                        onSelectNearby = homeVm::selectNearby,
+                        onClearPlace = homeVm::clearPlace,
+                        onLoadReviews = homeVm::loadReviews,
+                        onCall = { phone -> open(Intent.ACTION_DIAL, dialUri(phone)) },
+                        onWebsite = { raw -> websiteUri(raw)?.let { open(Intent.ACTION_VIEW, it) } },
+                        onWebSearch = { place -> open(Intent.ACTION_VIEW, webSearchUrl(place)) },
                     ),
                 )
             }

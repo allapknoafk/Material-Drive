@@ -12,4 +12,4 @@ object Space {
     val xxl = 32.dp
 }
 
-fun screenMargin(smallestWidthDp: Int): Dp = if (smallestWidthDp < 600) Space.l else Space.xl
+fun screenMargin(smallestWidthDp: Int): Dp = if (smallestWidthDp < 600) Space.m else Space.l

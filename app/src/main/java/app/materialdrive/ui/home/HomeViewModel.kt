@@ -157,6 +157,11 @@ class HomeViewModel(
         _ui.update { it.copy(place = p, selected = Place(p.name, p.at), reviews = ReviewsState.Idle) }
     }
 
+    fun clearPlace() {
+        reviewsJob?.cancel()
+        _ui.update { it.copy(place = null, selected = null, reviews = ReviewsState.Idle) }
+    }
+
     fun loadReviews() {
         val p = _ui.value.place ?: return
         reviewsJob?.cancel()

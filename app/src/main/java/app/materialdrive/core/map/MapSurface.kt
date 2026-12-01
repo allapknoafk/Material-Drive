@@ -1,5 +1,6 @@
 package app.materialdrive.core.map
 
+import android.graphics.RectF
 import android.view.MotionEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -30,6 +31,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Route
+import app.materialdrive.core.places.NearbyPlace
 import app.materialdrive.core.settings.MarkerStyle
 import app.materialdrive.ui.theme.routeLineColor
 import com.google.gson.JsonParser
@@ -42,6 +44,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.BackgroundLayer
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.SymbolLayer
@@ -61,6 +64,8 @@ private const val CAR_SOURCE = "md-car-source"
 private const val CAR_LAYER = "md-car-layer"
 private const val CAR_IMAGE = "md-car"
 private const val BUILDINGS_LAYER = "md-buildings-3d"
+private const val PINS_SOURCE = "md-pins-source"
+private const val PINS_LAYER = "md-pins-layer"
 private const val LOOK_AHEAD_FRACTION = 0.3f
 private const val TILT_DEGREES = 55.0
 private const val CAR_ICON_SCALE = 0.55f
@@ -77,6 +82,9 @@ fun MapSurface(
     following: Boolean = true,
     onUserPan: () -> Unit = {},
     marker: MarkerStyle = LocalMarkerStyle.current,
+    pins: List<NearbyPlace> = emptyList(),
+    selectedPin: String? = null,
+    onPin: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -139,6 +147,20 @@ fun MapSurface(
         }
     }
 
+    val pinTapped by rememberUpdatedState(onPin)
+    LaunchedEffect(map) {
+        val m = map ?: return@LaunchedEffect
+        // A finger-sized box, since the pins are only a few dp across.
+        val slop = 12 * context.resources.displayMetrics.density
+        m.addOnMapClickListener { latLng ->
+            val p = m.projection.toScreenLocation(latLng)
+            val hit = m.queryRenderedFeatures(RectF(p.x - slop, p.y - slop, p.x + slop, p.y + slop), PINS_LAYER)
+            val id = hit.firstNotNullOfOrNull { it.getStringProperty("id") } ?: return@addOnMapClickListener false
+            pinTapped(id)
+            true
+        }
+    }
+
     LaunchedEffect(map, styleUrl, styles.blackBackground, marker, routeColor, carColor, carDetail, buildingColor) {
         val m = map ?: return@LaunchedEffect
         styleReady = false
@@ -171,6 +193,17 @@ fun MapSurface(
             buildings.minZoom = 14f
             if (style.getLayer("building") != null) style.addLayerAbove(buildings, "building") else style.addLayerBelow(buildings, ROUTE_LAYER)
 
+            style.addSource(GeoJsonSource(PINS_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
+            val selected = Expression.eq(Expression.get("selected"), Expression.literal(true))
+            style.addLayer(
+                CircleLayer(PINS_LAYER, PINS_SOURCE).withProperties(
+                    PropertyFactory.circleColor(carColor),
+                    PropertyFactory.circleRadius(Expression.switchCase(selected, Expression.literal(9f), Expression.literal(6f))),
+                    PropertyFactory.circleStrokeColor("#FFFFFF"),
+                    PropertyFactory.circleStrokeWidth(Expression.switchCase(selected, Expression.literal(3f), Expression.literal(0f))),
+                ),
+            )
+
             style.addImage(CAR_IMAGE, markerBitmap(marker, body = carColor, detail = carDetail))
             style.addSource(GeoJsonSource(CAR_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             style.addLayer(
@@ -195,6 +228,19 @@ fun MapSurface(
             emptyList()
         } else {
             listOf(Feature.fromGeometry(LineString.fromLngLats(route.points.map { Point.fromLngLat(it.lon, it.lat) })))
+        }
+        source.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    LaunchedEffect(styleReady, pins, selectedPin) {
+        val style = map?.style?.takeIf { styleReady } ?: return@LaunchedEffect
+        val source = style.getSourceAs<GeoJsonSource>(PINS_SOURCE) ?: return@LaunchedEffect
+        // Selected last so it draws on top of its neighbours.
+        val features = pins.sortedBy { it.id == selectedPin }.map { pin ->
+            Feature.fromGeometry(Point.fromLngLat(pin.at.lon, pin.at.lat)).apply {
+                addStringProperty("id", pin.id)
+                addBooleanProperty("selected", pin.id == selectedPin)
+            }
         }
         source.setGeoJson(FeatureCollection.fromFeatures(features))
     }

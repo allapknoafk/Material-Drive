@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,7 +85,7 @@ fun DriveButton(
     val content: @Composable RowScope.() -> Unit = {
         if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge)
+        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
     ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
@@ -117,7 +118,7 @@ private fun ModernDriveButton(
     val content: @Composable RowScope.() -> Unit = {
         if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge)
+        if (label != null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
 }

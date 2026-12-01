@@ -17,8 +17,8 @@ class SpacingTest {
 
     @Test
     fun marginGrowsAtTabletWidth() {
-        assertEquals(16.dp, screenMargin(411))
-        assertEquals(16.dp, screenMargin(599))
-        assertEquals(24.dp, screenMargin(600))
+        assertEquals(12.dp, screenMargin(411))
+        assertEquals(12.dp, screenMargin(599))
+        assertEquals(16.dp, screenMargin(600))
     }
 }
