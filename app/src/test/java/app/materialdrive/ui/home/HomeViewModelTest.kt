@@ -2,6 +2,7 @@ package app.materialdrive.ui.home
 
 import app.materialdrive.core.nav.Geocoder
 import app.materialdrive.core.nav.LatLon
+import app.materialdrive.core.nav.NominatimGeocoder
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.nav.SearchResult
@@ -12,6 +13,7 @@ import app.materialdrive.core.places.PlacesResult
 import app.materialdrive.core.places.ReviewSummary
 import app.materialdrive.core.places.ReviewsClient
 import app.materialdrive.core.places.ReviewsResult
+import app.materialdrive.core.trip.LocationFix
 import app.materialdrive.core.trip.TripSnapshot
 import app.materialdrive.fakes.FakeLocationSource
 import app.materialdrive.fakes.FakeMedia
@@ -19,6 +21,9 @@ import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.TestRoute
 import app.materialdrive.fakes.ThrowingLocationSource
+import app.materialdrive.fakes.fakeHttp
+import app.materialdrive.fakes.readResource
+import app.materialdrive.fakes.respond
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,6 +32,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -320,11 +326,11 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun search_is_biased_to_the_current_position() = runTest(dispatcher) {
+    fun search_is_biased_to_the_current_area() = runTest(dispatcher) {
         val r = rig()
         r.withPosition()
         r.vm.onQueryChange("main"); r.vm.search(); runCurrent()
-        assertEquals(listOf<LatLon?>(LatLon(39.78, -89.65)), r.geocoder.nears)
+        assertEquals(listOf<LatLon?>(LatLon(39.8, -89.65)), r.geocoder.nears)
     }
 
     @Test
@@ -348,4 +354,73 @@ class HomeViewModelTest {
         assertNull(r.ui.nearbyError)
         assertTrue(!r.ui.nearbyNeedsLocation)
     }
+
+    @Test
+    fun closing_nearby_keeps_the_chosen_place() = runTest(dispatcher) {
+        val r = rig()
+        r.places.result = PlacesResult.Ok(listOf(luigi))
+        r.withPosition()
+        r.vm.openCategory(PlaceCategory.RESTAURANT); runCurrent()
+        r.vm.selectNearby(luigi)
+        r.vm.closeNearby()
+        assertEquals(luigi, r.ui.place)
+        assertEquals(Place("Luigi's", luigi.at), r.ui.selected)
+    }
+
+    @Test
+    fun typing_a_new_query_clears_the_nearby_place_and_its_reviews() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        r.vm.onQueryChange("main")
+        r.reviews.gate.complete(Unit); runCurrent()
+        assertNull(r.ui.place)
+        assertNull(r.ui.selected)
+        assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
+    fun selecting_a_search_result_clears_the_nearby_place_and_its_reviews() = runTest(dispatcher) {
+        val r = rig()
+        r.vm.selectNearby(luigi)
+        r.vm.loadReviews(); runCurrent()
+        r.vm.select(main)
+        r.reviews.gate.complete(Unit); runCurrent()
+        assertNull(r.ui.place)
+        assertEquals(main, r.ui.selected)
+        assertEquals(ReviewsState.Idle, r.ui.reviews)
+    }
+
+    @Test
+    fun searches_from_nearly_the_same_spot_share_one_request() = runTest(dispatcher) {
+        val calls = mutableListOf<Request>()
+        val location = FakeLocationSource()
+        val vm = HomeViewModel(
+            NominatimGeocoder(
+                http = fakeHttp { req -> calls += req; req.respond(200, readResource("nominatim_ok.json")) },
+                userAgent = "MaterialDrive/0.1.0",
+                clock = { 0L },
+                pause = {},
+            ),
+            location, FakeTripStore(), FakeMedia(), FakeSettingsStore(),
+            FakePlacesClient(PlacesResult.Ok(emptyList())), FakeReviewsClient(ReviewsResult.Ok(summary)),
+        )
+        vm.startPreview(); runCurrent()
+        location.emit(fix(39.78, -89.65)); runCurrent()
+        vm.onQueryChange("main"); vm.search(); awaitResults(vm)
+        location.emit(fix(39.79, -89.64)); runCurrent()
+        vm.onQueryChange("main"); vm.search(); awaitResults(vm)
+        assertEquals(1, calls.size)
+    }
+
+    // the http stub answers on OkHttp's own thread, so poll in real time
+    private fun awaitResults(vm: HomeViewModel) {
+        repeat(400) {
+            dispatcher.scheduler.runCurrent()
+            if (vm.ui.value.results.isNotEmpty()) return
+            Thread.sleep(5)
+        }
+    }
+
+    private fun fix(lat: Double, lon: Double) = LocationFix(lat, lon, 0f, 5f, null, 0L)
 }

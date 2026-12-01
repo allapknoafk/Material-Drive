@@ -89,7 +89,13 @@ class HomeViewModel(
 
     fun onQueryChange(text: String) {
         searchJob?.cancel()
-        _ui.update { it.copy(query = text, selected = null, results = emptyList(), error = null, searching = false) }
+        reviewsJob?.cancel()
+        _ui.update {
+            it.copy(
+                query = text, selected = null, results = emptyList(), error = null, searching = false,
+                place = null, reviews = ReviewsState.Idle,
+            )
+        }
     }
 
     fun search() {
@@ -98,7 +104,7 @@ class HomeViewModel(
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _ui.update { it.copy(searching = true, error = null) }
-            when (val result = geocoder.search(query, near = _ui.value.position)) {
+            when (val result = geocoder.search(query, near = _ui.value.position?.let(::coarse))) {
                 is SearchResult.Ok -> _ui.update {
                     it.copy(
                         searching = false,
@@ -112,7 +118,13 @@ class HomeViewModel(
     }
 
     fun select(place: Place) {
-        _ui.update { it.copy(selected = place, query = place.name, results = emptyList(), error = null) }
+        reviewsJob?.cancel()
+        _ui.update {
+            it.copy(
+                selected = place, query = place.name, results = emptyList(), error = null,
+                place = null, reviews = ReviewsState.Idle,
+            )
+        }
     }
 
     fun openCategory(c: PlaceCategory) {
@@ -204,3 +216,6 @@ class HomeViewModel(
     fun next() = media.next()
     fun previous() = media.previous()
 }
+
+// Rounded so GPS jitter between searches still hits the geocoder cache.
+private fun coarse(p: LatLon) = LatLon(Math.round(p.lat * 20) / 20.0, Math.round(p.lon * 20) / 20.0)
