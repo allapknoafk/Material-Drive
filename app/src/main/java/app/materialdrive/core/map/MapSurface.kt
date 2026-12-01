@@ -92,6 +92,7 @@ fun MapSurface(
     onPin: (String) -> Unit = {},
     fit: List<LatLon>? = null,
     fitTopInset: Dp = 0.dp,
+    fitStartInset: Dp = 0.dp,
     attributionInsets: WindowInsets = WindowInsets(0),
 ) {
     val context = LocalContext.current
@@ -261,12 +262,13 @@ fun MapSurface(
         val density = context.resources.displayMetrics.density
         val pad = (FIT_PADDING_DP * density).toInt()
         val top = pad + (fitTopInset.value * density).toInt()
+        val start = pad + (fitStartInset.value * density).toInt()
         val target = if (points.size == 1) {
             CameraPosition.Builder().target(LatLng(points[0].lat, points[0].lon)).zoom(zoom).build()
         } else {
             runCatching {
                 val bounds = LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
-                m.getCameraForLatLngBounds(bounds, intArrayOf(pad, top, pad, pad))
+                m.getCameraForLatLngBounds(bounds, intArrayOf(start, top, pad, pad))
             }.getOrNull() ?: return@LaunchedEffect
         }
         m.setPadding(0, 0, 0, 0)

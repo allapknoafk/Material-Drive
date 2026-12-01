@@ -34,7 +34,11 @@ fun MaterialDriveTheme(
     val palette = remember(dark, colorway, amoled, systemHue, modern) {
         if (modern) modernPalette(themeOf(dark, amoled)) else paletteFor(colorway, dark, amoled, contrastFor(colorway), systemHue)
     }
-    CompositionLocalProvider(LocalSemantic provides palette.semantic, LocalUiStyle provides style) {
+    CompositionLocalProvider(
+        LocalSemantic provides palette.semantic,
+        LocalUiStyle provides style,
+        LocalThemeMode provides themeOf(dark, amoled),
+    ) {
         MaterialTheme(
             colorScheme = palette.scheme,
             typography = if (modern) ModernTypography else DriveTypography,

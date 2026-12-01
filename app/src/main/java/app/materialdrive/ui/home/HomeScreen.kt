@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
@@ -71,7 +70,7 @@ import app.materialdrive.ui.places.NearbyList
 import app.materialdrive.ui.places.OpenInButton
 import app.materialdrive.ui.places.PlaceDetails
 import app.materialdrive.ui.places.SearchField
-import app.materialdrive.ui.places.driveButtonLabel
+import app.materialdrive.ui.places.HomeDriveButton
 import app.materialdrive.ui.places.failureMessage
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
@@ -112,13 +111,29 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
-    var lastGesture by rememberSaveable { mutableStateOf<Long?>(null) }
-    val map = MapControl(
-        following = shouldFollow(lastGesture, System.currentTimeMillis(), autoResume = false),
-        onUserPan = { lastGesture = System.currentTimeMillis() },
-        onRecenter = { lastGesture = null },
-    )
+    val map = rememberMapControl(state)
     val filtered = remember(state.nearby, state.filter) { state.filtered }
+    BackHandler(enabled = state.place != null || state.category != null) {
+        if (state.place != null) actions.onClearPlace() else actions.onCloseNearby()
+    }
+    val view = HomeView(state, settings, actions, map, filtered, map.fit)
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize()) {
+            if (landscape) HomeLandscape(view) else HomePortrait(view)
+        }
+    }
+}
+
+internal class MapControl(
+    val following: Boolean,
+    val onUserPan: () -> Unit,
+    val onRecenter: () -> Unit,
+    val fit: List<LatLon>?,
+)
+
+@Composable
+internal fun rememberMapControl(state: HomeUiState): MapControl {
+    var lastGesture by rememberSaveable { mutableStateOf<Long?>(null) }
     // Only a new list fits; filtering or a new fix keeps the camera where it is.
     val fit = remember(state.nearby) { fitPoints(state.position, state.nearby.map { it.at }) }
     var hadFit by remember { mutableStateOf(false) }
@@ -127,18 +142,13 @@ fun HomeScreen(
         if (fit != null) lastGesture = System.currentTimeMillis() else if (hadFit) lastGesture = null
         hadFit = fit != null
     }
-    BackHandler(enabled = state.place != null || state.category != null) {
-        if (state.place != null) actions.onClearPlace() else actions.onCloseNearby()
-    }
-    val view = HomeView(state, settings, actions, map, filtered, fit)
-    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Box(Modifier.fillMaxSize()) {
-            if (landscape) HomeLandscape(view) else HomePortrait(view)
-        }
-    }
+    return MapControl(
+        following = shouldFollow(lastGesture, System.currentTimeMillis(), autoResume = false),
+        onUserPan = { lastGesture = System.currentTimeMillis() },
+        onRecenter = { lastGesture = null },
+        fit = fit,
+    )
 }
-
-private class MapControl(val following: Boolean, val onUserPan: () -> Unit, val onRecenter: () -> Unit)
 
 private class HomeView(
     val state: HomeUiState,
@@ -170,7 +180,7 @@ internal fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) 
     }
 }
 
-private fun mapPins(state: HomeUiState, filtered: List<NearbyPlace>): List<NearbyPlace> {
+internal fun mapPins(state: HomeUiState, filtered: List<NearbyPlace>): List<NearbyPlace> {
     val list = if (state.category != null) filtered else emptyList()
     val place = state.place ?: return list
     return if (list.any { it.id == place.id }) list else list + place
@@ -320,10 +330,7 @@ private fun PlaceArea(state: HomeUiState, settings: Settings, actions: HomeActio
     if (state.place != null) return
     val place = state.selected
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        DriveButton(
-            onClick = if (place != null) actions.onDriveInStyle else actions.onMaterialDrive,
-            label = driveButtonLabel(place), icon = Icons.Rounded.Navigation, modifier = Modifier.fillMaxWidth(),
-        )
+        HomeDriveButton(place, actions)
         if (place != null) OpenInButton(place, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
         if (state.idle) Hint("Search and pick a destination, or tap Drive to just drive.")
     }

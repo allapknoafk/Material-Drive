@@ -51,6 +51,7 @@ import app.materialdrive.core.map.LocalMarkerStyle
 import app.materialdrive.core.map.mapStylesFor
 import app.materialdrive.core.settings.Servers
 import app.materialdrive.core.settings.Settings
+import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.DriveScreen
 import app.materialdrive.ui.drive.DriveViewModel
@@ -58,6 +59,7 @@ import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeScreen
 import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.HomeViewModel
+import app.materialdrive.ui.modern.ModernHome
 import app.materialdrive.ui.places.DriveSearchSheet
 import app.materialdrive.ui.settings.SettingsScreen
 import app.materialdrive.ui.theme.MaterialDriveTheme
@@ -195,7 +197,11 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         when (shown) {
             Screen.HOME -> {
                 val state by homeVm.ui.collectAsStateWithLifecycle()
-                HomeScreen(state = state, settings = settings, actions = homeActions(state))
+                if (settings.style == UiStyle.MODERN) {
+                    ModernHome(state = state, settings = settings, actions = homeActions(state))
+                } else {
+                    HomeScreen(state = state, settings = settings, actions = homeActions(state))
+                }
             }
             Screen.DRIVE -> {
                 val ui by driveVm.ui.collectAsStateWithLifecycle()

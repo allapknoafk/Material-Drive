@@ -82,6 +82,16 @@ private val RowHeight = 48.dp
 
 fun driveButtonLabel(selected: Place?): String = selected?.let { "Drive · ${it.name}" } ?: "Drive"
 
+@Composable
+fun HomeDriveButton(place: Place?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    DriveButton(onClick = onClick, label = driveButtonLabel(place), icon = Icons.Rounded.Navigation, modifier = modifier.fillMaxWidth())
+}
+
+@Composable
+fun HomeDriveButton(selected: Place?, actions: HomeActions, modifier: Modifier = Modifier) {
+    HomeDriveButton(selected, if (selected != null) actions.onDriveInStyle else actions.onMaterialDrive, modifier)
+}
+
 fun failureMessage(reason: RouteFailure): String = when (reason) {
     RouteFailure.NO_ROUTE -> "No places found"
     RouteFailure.RATE_LIMITED -> "Search is busy, try again in a moment"
@@ -103,8 +113,9 @@ fun SearchField(
     onSubmit: () -> Unit = {},
     height: Dp = RowHeight,
     shadow: Dp = 0.dp,
+    startEditing: Boolean = false,
 ) {
-    var editing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(startEditing) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(editing) {
@@ -238,7 +249,7 @@ fun NearbyList(
 }
 
 @Composable
-private fun PlaceRow(name: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+internal fun PlaceRow(name: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
     val corner = if (modern) ModernCorner else 20.dp
     val jiggler = rememberJiggler()
     val colors = MaterialTheme.colorScheme
@@ -321,7 +332,7 @@ fun PlaceDetails(
             }
             place.address?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         }
-        DriveButton(onClick = onGo, label = driveButtonLabel(destination), icon = Icons.Rounded.Navigation, modifier = Modifier.fillMaxWidth())
+        HomeDriveButton(destination, onGo)
         OpenInButton(destination, mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             if (phone != null) SmallAction("Call", { actions.onCall(phone) }, Modifier.weight(1f))
