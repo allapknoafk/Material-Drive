@@ -51,7 +51,6 @@ private val RingStroke = 9.dp
 private val MaxWaveHeight = 6.dp
 private const val TWO_PI = (2 * PI).toFloat()
 
-/** Speed number inside a wavy ring. The ring fills with speed and its wave travels faster with speed. */
 @Composable
 fun SpeedGauge(
     speed: Int?,
@@ -59,9 +58,7 @@ fun SpeedGauge(
     animated: Boolean,
     modifier: Modifier = Modifier,
     ringSize: Dp = 260.dp,
-    /** Paints the ring and number in this color (amber for speeding, red above 75 mph) instead of the accent. */
     warnColor: Color? = null,
-    /** The red tier: adds a pulsing glow around the ring. */
     danger: Boolean = false,
 ) {
     val params = ringParams(speedMphFor(speed, units))
@@ -96,10 +93,9 @@ private fun WavyRing(
     val progress by animateFloatAsState(params.progress, spec, label = "ring-progress")
     val amplitude by animateFloatAsState(params.amplitude, spec, label = "ring-amplitude")
 
-    // The wave's phase advances by (waveSpeed / wavelength) turns per second, accumulated frame by
-    // frame so changing speed changes the pace smoothly instead of jumping.
     val waveSpeed by rememberUpdatedState(params.waveSpeedDpPerS)
     val wavelengthDp = WaveLength.value
+    // Phase is accumulated per frame so a speed change alters the pace without a jump.
     var phase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animated) {
         if (!animated) return@LaunchedEffect
@@ -114,7 +110,6 @@ private fun WavyRing(
 
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val color by animateColorAsState(warnColor ?: MaterialTheme.colorScheme.primary, label = "ring-color")
-    // Above 75 mph: a red glow behind the ring that pulses.
     val glow by rememberInfiniteTransition(label = "glow").animateFloat(
         initialValue = 0.15f, targetValue = 0.55f,
         animationSpec = infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "glow-alpha",

@@ -34,7 +34,6 @@ import okhttp3.OkHttpClient
 
 private val Context.driveDataStore by preferencesDataStore(name = "material_drive")
 
-/** Hand-wired services shared by the whole app (no DI framework: there are only a handful). */
 class AppContainer(context: Context) {
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -50,13 +49,10 @@ class AppContainer(context: Context) {
     val tripStore: TripStore = DataStoreTripStore(app.driveDataStore)
     val geocoder: Geocoder = NominatimGeocoder(http, userAgent = "MaterialDrive/${versionName()}", baseUrl = { searchServer })
     val routing: RoutingClient = OrsRoutingClient(http, keyProvider = { orsKey }, baseUrl = { routingServer })
-    // One GPS request shared by Home and Drive so switching screens never restarts the GPS.
     val location: LocationSource = SharedLocationSource(PlatformLocationSource(app), scope)
-    // Drive mode uses these: the real GPS and routing, or the scripted Demo drive when the Settings switch is on.
     val driveLocation: LocationSource = SwitchingLocationSource(location, DemoLocationSource(), isDemo = { demo })
     val driveRouting: RoutingClient = SwitchingRoutingClient(routing, DemoRoutingClient(), isDemo = { demo })
     val media = SessionMediaController(app)
-    // What Drive mode shows and controls: the real music app, or a pretend player during the Demo drive.
     val driveMedia: MediaController = SwitchingMediaController(media, DemoMedia(scope), demoOn, scope)
     val voice: Voice = TtsVoice(app)
 

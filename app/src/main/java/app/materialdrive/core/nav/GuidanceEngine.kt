@@ -22,16 +22,10 @@ data class GuidanceState(
     val offRoute: Boolean,
     val arrived: Boolean,
     val announcement: Announcement,
-    /** The step after [next] (shown as "then ..."), and how far after [next] it comes. */
     val then: Maneuver? = null,
     val thenDistanceM: Double = 0.0,
 )
 
-/**
- * Follows [route] with GPS fixes: where the car is on the route, the next maneuver and its distance,
- * when to announce it (once at [farM], once at [nearM]), when the car has left the route
- * (more than [offRouteM] away for at least [offRouteMs]) and when it has arrived.
- */
 class GuidanceEngine(
     private val route: Route,
     private val offRouteM: Double = OFF_ROUTE_M,
@@ -127,7 +121,6 @@ class GuidanceEngine(
         )
     }
 
-    /** Distance in meters from the fix to segment [s], and the 0..1 position of the closest point on it. */
     private fun project(fix: LocationFix, s: Int): Pair<Double, Double> {
         val a = points[s]
         val b = points[s + 1]

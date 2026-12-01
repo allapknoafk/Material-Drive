@@ -4,11 +4,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/*
- * Mono palette. The derived roles (onSecondary, tertiary, onTertiary, background, surfaceVariant,
- * surfaceBright, surfaceDim, surfaceContainerLowest, scrim) stay within the same neutral purple-gray family.
- */
-
 val MonoDarkScheme = darkColorScheme(
     primary = Color(0xFFD8D1EA),
     onPrimary = Color(0xFF332D41),

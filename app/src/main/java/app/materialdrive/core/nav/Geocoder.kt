@@ -8,6 +8,5 @@ sealed interface SearchResult {
 }
 
 interface Geocoder {
-    /** Search runs on submit, never per keystroke. */
     suspend fun search(query: String): SearchResult
 }

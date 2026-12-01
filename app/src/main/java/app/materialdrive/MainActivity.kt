@@ -48,7 +48,6 @@ class MainActivity : ComponentActivity() {
         setContent { AppRoot(container, homeVm, driveVm) }
     }
 
-    // Music sessions are only watched while the app is visible; resuming also picks up a freshly granted access.
     override fun onResume() {
         super.onResume()
         container.media.start()

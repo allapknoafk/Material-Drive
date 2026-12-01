@@ -30,7 +30,6 @@ data class HomeUiState(
     val results: List<Place> = emptyList(),
     val selected: Place? = null,
     val searching: Boolean = false,
-    /** Why the last search failed; NO_ROUTE here means "no places found". */
     val error: RouteFailure? = null,
     val position: LatLon? = null,
     val speed: Int? = null,
@@ -39,7 +38,6 @@ data class HomeUiState(
     val media: MediaState = mapPlayback(null, null, false, 0, 0, hasAccess = false),
 )
 
-/** Destination search plus a light live preview (position, speed, last trip, miles) for the Home screen. */
 class HomeViewModel(
     private val geocoder: Geocoder,
     private val location: LocationSource,
@@ -65,7 +63,6 @@ class HomeViewModel(
         _ui.update { it.copy(query = text, selected = null, results = emptyList(), error = null, searching = false) }
     }
 
-    /** Runs on submit; there is no search-as-you-type. */
     fun search() {
         val query = _ui.value.query.trim()
         if (query.isEmpty()) return
@@ -104,7 +101,6 @@ class HomeViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // No location permission yet, or no GPS provider on this device: the preview just stays empty.
             }
         }
     }

@@ -21,11 +21,7 @@ data class TripSnapshot(
     val speedMps: Float?,
 )
 
-/**
- * Accumulates distance from GPS fixes. A fix adds distance only when it is accurate enough,
- * moved at least [minMoveM] from the last accepted fix, and the GPS does not report the car as
- * stopped (speed below [minSpeedMps]). This keeps parked drift from adding phantom miles.
- */
+// Ignores inaccurate fixes, tiny moves and fixes while stopped, so parked GPS drift adds no distance.
 class TripTracker(
     private val minMoveM: Double = 5.0,
     private val maxAccuracyM: Float = 30f,

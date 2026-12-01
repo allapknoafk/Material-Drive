@@ -37,11 +37,6 @@ import java.text.DateFormat
 import java.util.Date
 import kotlin.math.ceil
 
-/**
- * How far along the drive is: a wavy ring that fills with progress, the percentage in the middle, and the trip
- * numbers on the right. With [full] set (the full-screen mode) it also shows speed and lifetime miles.
- * Without a route it shows the trip so far instead of a percentage.
- */
 @Composable
 fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: Boolean, modifier: Modifier = Modifier) {
     val guidance = ui.guidance
@@ -51,7 +46,6 @@ fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: 
     val pulse = rememberMilestonePulse(progress)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
-        // Full screen on a wide display: a clock in a cookie shape sits on the right.
         val clockSize = if (full && maxWidth >= 600.dp) 150.dp else 0.dp
         val usable = if (clockSize > 0.dp) maxWidth - clockSize - 16.dp else maxWidth
         val ring = minOf(maxHeight, usable * 0.5f).coerceAtMost(if (full) 360.dp else 300.dp)
@@ -109,10 +103,6 @@ private fun ProgressStat(label: String, value: String, large: Boolean, color: Co
     }
 }
 
-/**
- * Counts up each time a quarter of the way (25, 50, 75, 100 percent) is first reached, with a click, so a view can
- * give a small bounce. Each quarter counts once, even if a detour dips the figure and it climbs back over.
- */
 @Composable
 internal fun rememberMilestonePulse(progress: Float?): Int {
     val haptics = LocalHaptics.current

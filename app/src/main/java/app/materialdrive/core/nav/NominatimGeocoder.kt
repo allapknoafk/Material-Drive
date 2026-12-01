@@ -12,11 +12,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/**
- * Nominatim search, on the public OSM server unless a custom one is set. Follows the OSM usage policy:
- * at most one request per second, a User-Agent that identifies the app, results cached, search only on
- * submit (no autocomplete).
- */
+// OSM usage policy: max one request per second, identifying User-Agent, cached, no autocomplete.
 class NominatimGeocoder(
     private val http: OkHttpClient,
     private val userAgent: String,

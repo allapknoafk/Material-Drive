@@ -50,7 +50,6 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-/** Map style URLs for the light and dark themes. Provided from Settings in AppRoot. */
 data class MapStyles(val light: String = Servers.MAP_STYLE_LIGHT, val dark: String = Servers.MAP_STYLE_DARK)
 
 val LocalMapStyles = staticCompositionLocalOf { MapStyles() }
@@ -67,7 +66,6 @@ private const val LOOK_AHEAD_FRACTION = 0.3f
 private const val TILT_DEGREES = 55.0
 private const val CAR_ICON_SCALE = 0.55f
 
-/** Map centered on the car with a position marker and the route line. Attribution is always visible. */
 @Composable
 fun MapSurface(
     position: LatLon?,
@@ -81,7 +79,7 @@ fun MapSurface(
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
-    val routeColor = routeLineColor(colors, dark).toArgb() // the theme's second accent
+    val routeColor = routeLineColor(colors, dark).toArgb()
     val carColor = colors.primary.toArgb()
     val carRing = colors.onPrimary.toArgb()
     val buildingColor = colors.surfaceContainerHighest.toArgb()
@@ -91,8 +89,6 @@ fun MapSurface(
     val mapView = remember {
         MapLibre.getInstance(context)
         MapView(context).apply {
-            // A car knob or keyboard moves focus between buttons; the map view must not grab it
-            // (it would dim itself and use the arrow keys to pan). Touch panning is unaffected.
             isFocusable = false
             isFocusableInTouchMode = false
             defaultFocusHighlightEnabled = false
@@ -131,7 +127,7 @@ fun MapSurface(
     LaunchedEffect(map, styleUrl, routeColor, carColor, carRing, buildingColor) {
         val m = map ?: return@LaunchedEffect
         styleReady = false
-        m.uiSettings.isAttributionEnabled = false // shown as visible text below instead of an info button
+        m.uiSettings.isAttributionEnabled = false // shown as text instead
         m.uiSettings.isLogoEnabled = false
         m.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
             style.addSource(GeoJsonSource(ROUTE_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
@@ -143,8 +139,6 @@ fun MapSurface(
                     PropertyFactory.lineJoin("round"),
                 ),
             )
-            // 3D buildings from the map data's heights; hidden until the tilted view is turned on.
-            // (The light style ships its own extrusions: switch those off so the two never overlap.)
             style.getLayer("building-3d")?.setProperties(PropertyFactory.visibility(Property.NONE))
             val buildings = FillExtrusionLayer(BUILDINGS_LAYER, "openmaptiles")
                 .withSourceLayer("building")
@@ -204,7 +198,6 @@ fun MapSurface(
         val car = Feature.fromGeometry(Point.fromLngLat(position.lon, position.lat))
         car.addNumberProperty("bearing", (bearingDeg ?: 0f).toDouble())
         source.setGeoJson(car)
-        // Facing the direction of travel: put the car in the lower part of the map so more road ahead shows.
         val following = headingUp && bearingDeg != null
         m.setPadding(0, if (following) (mapView.height * LOOK_AHEAD_FRACTION).toInt() else 0, 0, 0)
         val camera = CameraPosition.Builder()
@@ -218,7 +211,6 @@ fun MapSurface(
 
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
-        // Until the style has loaded the map draws plain white; hide that behind the theme color and fade it out.
         val cover by animateFloatAsState(if (styleReady) 0f else 1f, tween(350), label = "map-cover")
         val coverColor = colors.surfaceContainerHigh
         if (cover > 0.01f) Box(Modifier.matchParentSize().graphicsLayer { alpha = cover }.background(coverColor))

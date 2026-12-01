@@ -44,7 +44,6 @@ class DataStoreTripStore(private val dataStore: DataStore<Preferences>) : TripSt
     }
 }
 
-/** Handle for a running autosave. [flush] credits and saves immediately (call it from End drive). */
 class Autosave internal constructor(
     private val job: Job,
     private val flushNow: suspend () -> Unit,
@@ -53,10 +52,6 @@ class Autosave internal constructor(
     suspend fun flush() = flushNow()
 }
 
-/**
- * Every [everyMs] credits the meters driven since the last save to the lifetime total and saves the
- * current trip, so a killed app loses at most one interval.
- */
 fun CoroutineScope.autosave(
     store: TripStore,
     snapshot: () -> TripSnapshot,

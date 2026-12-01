@@ -14,7 +14,6 @@ fun metersToDistance(meters: Double, units: UnitSystem): Double = when (units) {
     UnitSystem.KM -> meters / 1000.0
 }
 
-/** Rounded speed in the unit system, or null when the GPS gave no speed. Never negative. */
 fun mpsToSpeed(mps: Float?, units: UnitSystem): Int? {
     if (mps == null) return null
     val factor = if (units == UnitSystem.MILES) MPS_TO_MPH else MPS_TO_KMH
@@ -23,13 +22,11 @@ fun mpsToSpeed(mps: Float?, units: UnitSystem): Int? {
 
 fun speedLabel(units: UnitSystem): String = if (units == UnitSystem.MILES) "mph" else "km/h"
 
-/** Decimal digits, most significant first. Negative values show as 0. */
 fun odometerDigits(value: Int): List<Int> =
     value.coerceAtLeast(0).toString().map { it - '0' }
 
 private const val FEET_PER_METER = 3.28084
 
-/** Compact distance for banners: meters or feet when close, otherwise one decimal of km or miles. */
 fun shortDistance(meters: Double, units: UnitSystem): String = when (units) {
     UnitSystem.KM ->
         if (meters >= 1000.0) String.format(Locale.US, "%.1f km", meters / 1000.0)
@@ -41,7 +38,6 @@ fun shortDistance(meters: Double, units: UnitSystem): String = when (units) {
     }
 }
 
-/** m:ss under an hour, h:mm:ss after. Negative counts as zero. */
 fun formatElapsed(ms: Long): String {
     val total = (ms.coerceAtLeast(0) / 1000)
     val h = total / 3600

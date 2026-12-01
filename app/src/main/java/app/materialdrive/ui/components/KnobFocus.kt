@@ -35,12 +35,6 @@ import kotlin.math.sin
 
 private const val TWO_PI = (2 * PI).toFloat()
 
-/**
- * A squiggly outline (the same wave as the speed ring) around whatever the car's knob, a keyboard or a
- * D-pad is currently on. A knob only moves focus and presses, so this shows which control is selected.
- * It only shows while keyboard-style input is in use.
- * [corner] is the element's corner radius; pills and circles can pass a large value.
- */
 @Composable
 fun Modifier.knobFocus(corner: Dp): Modifier {
     var focused by remember { mutableStateOf(false) }
@@ -87,7 +81,7 @@ private fun DrawScope.drawWavyRing(color: Color, cornerPx: Float, phase: Float) 
     val measure = PathMeasure().apply { setPath(base, true) }
     val length = measure.length
     if (length <= 0f) return
-    // A whole number of waves, so the squiggle closes up without a seam.
+    // A whole number of waves so the outline closes without a seam.
     val waves = (length / wavelength).roundToInt().coerceAtLeast(3)
     val steps = (length / 3f).roundToInt().coerceAtLeast(16)
 

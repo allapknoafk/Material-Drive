@@ -99,10 +99,8 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.ceil
 import kotlinx.coroutines.delay
 
-/** Screens shorter than this (a phone in landscape) get tighter spacing and one-row layouts. */
 private const val COMPACT_HEIGHT_DP = 520
 
-/** Everything the Drive screen can ask for; the screen itself holds no logic. */
 class DriveActions(
     val onPanel: (DrivePanel) -> Unit,
     val onEnd: () -> Unit,
@@ -122,7 +120,6 @@ class DriveActions(
     }
 }
 
-/** Drive mode: Compact, Music and Map layouts. Always landscape. */
 @Composable
 fun DriveScreen(
     ui: DriveUiState,
@@ -138,9 +135,6 @@ fun DriveScreen(
     val gap = if (compact) 7.dp else 12.dp
     val mapDrop = rememberDropIn(animated)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-      // The map drops in from the top (below); switching to the Map layout ripples.
-      // The screen arrives with the ripple (see AppRoot); switching between Compact, Music and Map ripples too.
-      // A warning that starts shakes the whole screen a little, solid and quick (the Drive screen's own ripple).
       RippleBox(
         key = ui.alert, animated = animated, modifier = Modifier.fillMaxSize(), skipFirst = true,
         plays = { from, to -> shouldDisrupt(from, to) }, solid = { _, _ -> true }, maxDp = 8f, durationMs = 700, warn = true,
@@ -152,7 +146,6 @@ fun DriveScreen(
         ) {
             TopBar(ui, units, actions, compact)
             if (ui.panel == DrivePanel.MAP) {
-                // Full-screen map: the turn banner and notices float over the map so it keeps all the height.
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
                     MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted)
                     Column(Modifier.align(Alignment.TopCenter).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -164,12 +157,8 @@ fun DriveScreen(
                 }
             } else {
                 ui.guidance?.takeIf { it.next != null }?.let { g ->
-                    // The directions take the left side (above the map) and the progress card the right side
-                    // (above the speed ring), lining up with the two panes underneath.
                     val card = showProgressCard(ui.panel, driveView, tripProgress(ui.trip.distanceM, g.remainingM) != null)
                     if (card) {
-                        // On Music the split is 50/50 with the same gap as the player below, so the progress card
-                        // sits right above the player and their edges line up.
                         val music = ui.panel == DrivePanel.MUSIC
                         val left = if (music) 0.5f else if (compact) 0.60f else 0.58f
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music))) {
@@ -199,7 +188,6 @@ fun DriveScreen(
 @Composable
 private fun TopBar(ui: DriveUiState, units: UnitSystem, actions: DriveActions, compact: Boolean) {
     val buttonHeight = if (compact) 33.dp else 48.dp
-    // On a short screen the full-screen map drops the (long) destination line to stay out of the way.
     val showDestination = !(compact && ui.panel == DrivePanel.MAP)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -255,7 +243,6 @@ private fun destinationLine(ui: DriveUiState): String {
 @Composable
 private fun TurnBanner(state: GuidanceState, units: UnitSystem, compact: Boolean, modifier: Modifier = Modifier) {
     val next = state.next ?: return
-    // Close to the turn the banner takes the bright accent and gives one small bounce.
     val imminent = isTurnImminent(state.distanceToNextM)
     val container by animateColorAsState(
         if (imminent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
@@ -280,7 +267,6 @@ private fun TurnBanner(state: GuidanceState, units: UnitSystem, compact: Boolean
         modifier = modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
     ) {
         if (compact) {
-            // One line: icon, instruction, distance.
             Row(
                 Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +296,6 @@ private fun TurnBanner(state: GuidanceState, units: UnitSystem, compact: Boolean
     }
 }
 
-/** One step ahead: what comes after the current turn, e.g. "Then turn right onto Oak Avenue · 0.3 mi after". */
 @Composable
 private fun ThenLine(state: GuidanceState, units: UnitSystem) {
     val then = state.then ?: return
@@ -386,12 +371,10 @@ private fun CompactPanel(
     mapDrop: () -> Float,
     driveView: DriveView,
 ) {
-    // Same split as the directions / progress card row above, so the panes line up with them.
     val mapWeight = if (compact) 0.60f else 0.58f
     val paneShape = RoundedCornerShape(if (compact) 16.dp else 24.dp)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music = false))) {
         if (driveView == DriveView.PROGRESS) {
-            // Progress instead of the map: nothing to load or draw, and the route's second accent color on a calm surface.
             Box(Modifier.weight(mapWeight).fillMaxSize().dropIn(mapDrop).clip(paneShape).background(MaterialTheme.colorScheme.surfaceContainer)) {
                 ProgressPanel(ui, units, animated, full = false, modifier = Modifier.padding(12.dp))
                 Box(
@@ -409,8 +392,6 @@ private fun CompactPanel(
         } else {
         Box(Modifier.weight(mapWeight).fillMaxSize().dropIn(mapDrop).clip(paneShape)) {
             MapSurface(ui.position, ui.bearingDeg, ui.route, Modifier.fillMaxSize(), zoom = ui.zoom, headingUp = ui.headingUp, tilted = ui.tilted)
-            // Touch: tapping the map opens it full screen instead of panning. The knob skips this big layer
-            // (it would cover the buttons) and uses the expand button below.
             Box(
                 Modifier.fillMaxSize()
                     .semantics { contentDescription = "Open map full screen" }
@@ -426,7 +407,6 @@ private fun CompactPanel(
         }
         }
         Column(Modifier.weight(1f - mapWeight).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
-            // Tapping the speed ring opens full-screen progress and stats.
             BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().clip(paneShape)
                     .clickable(onClickLabel = "Open stats") { actions.onPanel(DrivePanel.STATS) }.knobFocus(if (compact) 16.dp else 24.dp),
@@ -455,17 +435,12 @@ private fun CompactPanel(
     }
 }
 
-/**
- * The gap between the two sides of a row (directions / progress card, map / ring, map / player). The Music layout
- * uses a slightly wider one so the progress card and the player below it share exactly the same edges.
- */
 internal fun paneGap(compact: Boolean, music: Boolean) = when {
     music && compact -> 15.dp
     compact -> 12.dp
     else -> 16.dp
 }
 
-/** Over the full-screen map: how far along the drive is, in a small pill. Nothing without a route. */
 @Composable
 private fun ProgressChip(ui: DriveUiState, units: UnitSystem, modifier: Modifier = Modifier) {
     val g = ui.guidance ?: return
@@ -482,7 +457,6 @@ private fun ProgressChip(ui: DriveUiState, units: UnitSystem, modifier: Modifier
     }
 }
 
-/** Plain text, no card: a small label above a bold value. */
 @Composable
 private fun Stat(label: String, value: String, compact: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -512,7 +486,6 @@ internal fun rememberClockText(): String {
 
 private fun nowText(): String = DateTimeFormatter.ofPattern("h:mm a").format(LocalTime.now())
 
-/** Drive mode is landscape only; restore the previous orientation when it closes. */
 @Composable
 private fun LockLandscape() {
     val context = LocalContext.current

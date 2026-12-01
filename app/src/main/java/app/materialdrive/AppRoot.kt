@@ -51,20 +51,16 @@ import kotlinx.coroutines.launch
 
 enum class Screen { HOME, DRIVE, SETTINGS }
 
-/** Every screen change ripples except to and from Settings. */
 fun shouldRippleScreen(from: Screen?, to: Screen): Boolean =
     from != Screen.SETTINGS && to != Screen.SETTINGS
 
-/** Starting a drive ripples without the see-through fade, so the map dropping in stays solid. */
 fun shouldStaySolid(from: Screen?, to: Screen): Boolean = to == Screen.DRIVE
 
-/** Time for a button's press and first bounce to show before the screen it opens replaces it. */
 private const val NAV_AFTER_PRESS_MS = 200L
 
 private fun hasLocation(context: Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-/** Navigation, the location permission flow, and wiring of view models to screens. */
 @Composable
 fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewModel) {
     val context = LocalContext.current
@@ -78,7 +74,6 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     var locationGranted by remember { mutableStateOf(hasLocation(context)) }
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    // Whatever the answer, carry on: Drive mode explains a missing permission itself.
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         locationGranted = granted
         pending?.invoke()
@@ -118,7 +113,6 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         if (screen == Screen.DRIVE) leaveDrive() else screen = Screen.HOME
     }
 
-    // A Drive screen restored after the process died has no drive behind it.
     LaunchedEffect(screen) {
         if (screen == Screen.DRIVE && !driveVm.isRunning) screen = Screen.HOME
     }
@@ -126,13 +120,11 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         if (screen == Screen.HOME && locationGranted) homeVm.startPreview() else homeVm.stopPreview()
     }
 
-    // With a knob or keyboard in use, whenever the screen or the Drive layout changes the control that was
-    // highlighted is gone and Android sends no more arrow keys to anyone. Put the highlight on the first
-    // control again so the knob keeps working. (Touch use is left alone: nothing is highlighted.)
     val focusManager = LocalFocusManager.current
     val inputModeManager = LocalInputModeManager.current
     val driveUi by driveVm.ui.collectAsStateWithLifecycle()
     val drivePanel by remember { derivedStateOf { driveUi.panel } }
+    // After a screen change the focused control is gone and the knob stops working. Refocus.
     LaunchedEffect(screen, drivePanel) {
         delay(250) // let the new screen lay out first
         if (inputModeManager.inputMode == InputMode.Keyboard) focusManager.moveFocus(FocusDirection.Next)

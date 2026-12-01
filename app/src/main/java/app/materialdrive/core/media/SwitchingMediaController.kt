@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** Shows and controls the Demo drive's pretend player while [isDemo] is true, and the real music app otherwise. */
 class SwitchingMediaController(
     private val real: MediaController,
     private val demo: MediaController,

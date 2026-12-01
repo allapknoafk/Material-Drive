@@ -11,7 +11,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.materialdrive.core.settings.Colorway
 import com.materialkolor.hct.Hct
 
-/** The phone's own accent hue (from its wallpaper), or null before Android 12. */
 fun systemAccentHue(context: Context): Double? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Hct.fromInt(context.getColor(android.R.color.system_accent1_500)).hue
@@ -19,10 +18,6 @@ fun systemAccentHue(context: Context): Double? =
         null
     }
 
-/**
- * The chosen colorway (Mono by default) with emphasized typography, plus the warning colors that go with it
- * (read them with [LocalSemantic]). Wallpaper takes its hue from the phone on Android 12+.
- */
 @Composable
 fun MaterialDriveTheme(
     dark: Boolean,
@@ -42,15 +37,11 @@ fun MaterialDriveTheme(
     }
 }
 
-/**
- * Material 3 Expressive motion springs. Spatial springs (position, size, shape) overshoot a little;
- * effects springs (fades, color) never do. Values follow the Expressive tokens in Compose's MotionScheme.
- */
+// Values follow the Material 3 Expressive motion tokens.
 object DriveMotion {
     fun <T> spatial() = spring<T>(dampingRatio = 0.8f, stiffness = 380f)
     fun <T> fastSpatial() = spring<T>(dampingRatio = 0.6f, stiffness = 800f)
     fun <T> slowSpatial() = spring<T>(dampingRatio = 0.8f, stiffness = 200f)
-    /** A bouncy spring-back that wobbles a few times before it settles: the button jiggle. */
     fun <T> jiggle() = spring<T>(dampingRatio = 0.2f, stiffness = 420f)
     fun <T> effects() = spring<T>(dampingRatio = 1f, stiffness = 1600f)
     fun <T> fastEffects() = spring<T>(dampingRatio = 1f, stiffness = 3800f)

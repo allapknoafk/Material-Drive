@@ -36,10 +36,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Holds everything about a drive: location in, trip and guidance state out. The UI only observes [ui]
- * and calls the functions below; it never talks to the services.
- */
 class DriveViewModel(
     private val location: LocationSource,
     private val tracker: TripTracker,
@@ -74,10 +70,8 @@ class DriveViewModel(
         viewModelScope.launch { media.state.collect { m -> _ui.update { it.copy(media = m) } } }
     }
 
-    /** True while a drive is in progress (false again after the process was killed and restored). */
     val isRunning: Boolean get() = driveJob?.isActive == true
 
-    /** Begin a drive. With no [destination] it just shows speed, trip and miles. */
     fun start(destination: Place?) {
         if (driveJob?.isActive == true) return
         this.destination = destination
@@ -100,7 +94,6 @@ class DriveViewModel(
             }
         }
         driveJob = viewModelScope.launch {
-            // Read the saved settings now, so the first fixes already use the right units, speed alert and demo mode.
             current = settings.settings.first().also { s -> _ui.update { it.copy(demo = s.demo) } }
             lifetimeAtStart = tripStore.lifetimeMeters.first()
             autosaver = autosave(tripStore, { lastSnapshot }, autosaveEveryMs)
@@ -111,13 +104,11 @@ class DriveViewModel(
             } catch (e: SecurityException) {
                 _ui.update { it.copy(message = DriveMessage.NO_LOCATION_PERMISSION) }
             } catch (e: Exception) {
-                // e.g. a device (many car boxes) with no GPS provider
                 _ui.update { it.copy(message = DriveMessage.NO_GPS) }
             }
         }
     }
 
-    /** Stop the drive, credit the miles and save the trip. */
     fun endDrive() {
         val job = driveJob ?: return
         driveJob = null
@@ -143,7 +134,6 @@ class DriveViewModel(
     fun toggleHeadingUp() = _ui.update { it.copy(headingUp = !it.headingUp) }
     fun toggleTilt() = _ui.update { it.copy(tilted = !it.tilted) }
 
-    /** Ask for the route again after a failure. */
     fun retryRoute() {
         val dest = destination ?: return
         val from = _ui.value.position ?: return
@@ -210,8 +200,8 @@ class DriveViewModel(
                 is RouteResult.Ok -> {
                     val newEngine = GuidanceEngine(result.route)
                     engine = newEngine
+                    // The route can arrive when a turn is already close. Run guidance now so it is still announced.
                     val guidance = lastFix?.let { newEngine.onFix(it) }
-                    // The route can arrive after the car is already close to a turn: don't swallow that announcement.
                     if (guidance != null) handleGuidance(guidance, from)
                     _ui.update {
                         it.copy(

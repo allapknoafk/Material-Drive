@@ -37,10 +37,6 @@ import kotlin.math.sin
 private const val TWO_PI_RING = (2 * PI).toFloat()
 private const val DRIFT_TURNS_PER_S = 0.35f
 
-/**
- * A wavy ring that fills as the drive progresses (the same wave as the speed ring), with a marker riding the
- * wave at the end of the filled part. [pulse] changes give it a small bounce, used at each quarter of the route.
- */
 @Composable
 fun ProgressRing(
     progress: Float,

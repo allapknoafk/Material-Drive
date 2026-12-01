@@ -8,10 +8,6 @@ import androidx.core.graphics.ColorUtils
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * The map marker, in Material 3 Expressive style: a scalloped "cookie" badge with a navigation arrow inside, and
- * nothing around it. It is drawn pointing up (north); the map rotates it to the direction of travel.
- */
 internal fun markerBitmap(body: Int, arrow: Int): Bitmap {
     val size = 200
     val c = size / 2f
@@ -21,7 +17,6 @@ internal fun markerBitmap(body: Int, arrow: Int): Bitmap {
 
     paint.style = Paint.Style.FILL
 
-    // Cookie: a circle whose radius ripples nine times
     val cookie = Path()
     val steps = 180
     for (i in 0..steps) {
@@ -39,7 +34,6 @@ internal fun markerBitmap(body: Int, arrow: Int): Bitmap {
     paint.color = ColorUtils.setAlphaComponent(arrow, 200)
     canvas.drawPath(cookie, paint)
 
-    // Navigation arrow, rounded
     val head = Path().apply {
         moveTo(c, c - 30f)
         lineTo(c + 24f, c + 24f)

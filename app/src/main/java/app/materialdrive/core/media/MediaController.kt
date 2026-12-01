@@ -39,7 +39,7 @@ fun openNotificationAccessSettings(context: Context) {
 
 enum class MediaCommand { PLAY, PAUSE, NEXT, PREVIOUS }
 
-/** The media key for each button. Players such as Qobuz ignore transport controls but always obey media keys. */
+// Some players (Qobuz) ignore transport controls but always obey media keys.
 fun mediaKeyCode(command: MediaCommand): Int = when (command) {
     MediaCommand.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
     MediaCommand.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
@@ -47,7 +47,6 @@ fun mediaKeyCode(command: MediaCommand): Int = when (command) {
     MediaCommand.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
 }
 
-/** Controls whichever music app has the top active media session. Call [start] when visible, [stop] when not. */
 class SessionMediaController(context: Context) : MediaController {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(MediaSessionManager::class.java)
@@ -141,7 +140,6 @@ class SessionMediaController(context: Context) : MediaController {
     override fun next() = send(MediaCommand.NEXT)
     override fun previous() = send(MediaCommand.PREVIOUS)
 
-    /** A press and release of the media key, the same as a headset or steering-wheel button. */
     private fun send(command: MediaCommand) {
         val code = mediaKeyCode(command)
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))

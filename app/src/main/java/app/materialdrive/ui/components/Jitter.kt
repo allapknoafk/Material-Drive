@@ -16,10 +16,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * A small, steady jiggle of whatever it is applied to, for as long as [active] is true: a couple of dp sideways
- * and up and down at slightly different speeds, so it reads as a rumble, not a bounce.
- */
 @Composable
 fun Modifier.jitter(active: Boolean, amplitude: Dp = 1.5.dp): Modifier {
     if (!active) return this

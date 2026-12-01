@@ -78,7 +78,6 @@ fun SettingsScreen(
     appIcon: AppIcon = AppIcon.DEFAULT,
     onAppIcon: (AppIcon) -> Unit = {},
 ) {
-    // The key field keeps its own text so trimming on save never fights the cursor while typing.
     var keyText by remember { mutableStateOf(settings.orsKey) }
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -281,7 +280,6 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** A server address field. Keeps its own text so trimming on save never fights the cursor. */
 @Composable
 private fun ServerField(label: String, value: String, default: String, blankHint: String? = null, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(value) }

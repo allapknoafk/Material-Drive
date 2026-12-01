@@ -35,11 +35,6 @@ enum class DriveButtonStyle { Filled, Tonal, Outlined }
 
 private val PressedCorner = 16.dp
 
-/**
- * Every button in the app. Fully rounded at rest; on press the corners spring toward a squarer shape
- * and the button squeezes (mostly in height) then bounces up and down as it springs back. Pass [width] for a fixed
- * size such as the icon-only media controls; icon-only buttons need a [contentDescription].
- */
 @Composable
 fun DriveButton(
     onClick: () -> Unit,
@@ -60,7 +55,6 @@ fun DriveButton(
         label = "corner",
     )
     val haptics = LocalHaptics.current
-    // Haptics follow the press and release events, so a very quick tap still ticks and clicks.
     LaunchedEffect(interaction) {
         interaction.interactions.collect { event ->
             when (event) {

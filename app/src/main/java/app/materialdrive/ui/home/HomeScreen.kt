@@ -106,7 +106,6 @@ fun HomeScreen(
 ) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        // Keep clear of the status bar, cutout, gesture bar and keyboard.
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             if (landscape) HomeLandscape(state, settings, actions) else HomePortrait(state, settings, actions)
         }
@@ -115,9 +114,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // The big cards grow with the screen so a tall phone isn't left with an empty bottom; short screens scroll.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // A smaller hero card gives the map more room; "drive in style" and the switches sit at the bottom.
         val heroHeight = (maxHeight * 0.17f).coerceIn(130.dp, 240.dp)
         val mapHeight = (maxHeight * 0.38f).coerceIn(240.dp, 560.dp)
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -136,14 +133,11 @@ private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeAc
 
 @Composable
 private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // A phone in landscape is short: the live info belongs inside Drive mode, so Home keeps just the map
-    // and the controls. Big screens (a car box) keep the info cards.
     val compact = LocalConfiguration.current.screenHeightDp < 520
     Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Header(state, settings, actions)
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(25.dp)) {
             BoxWithConstraints(Modifier.weight(0.40f).fillMaxSize()) {
-                // The controls are spread evenly over the full height. If they do not fit (a short screen), they scroll.
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                     verticalArrangement = Arrangement.SpaceEvenly,
@@ -199,7 +193,6 @@ private fun Header(state: HomeUiState, settings: Settings, actions: HomeActions)
 
 @Composable
 private fun HeroCard(modifier: Modifier = Modifier) {
-    // Placeholder car picture.
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
@@ -218,12 +211,11 @@ private fun HeroCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun DestinationRow(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // The field is a button until selected: with a car knob, the highlight passing over a text box
-    // must not throw the keyboard up. Selecting it opens the keyboard; searching or leaving closes it.
     var editing by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(editing) {
+        // A button until selected, so a knob passing over it does not pop up the keyboard.
         if (editing) {
             focusRequester.requestFocus()
             keyboard?.show()

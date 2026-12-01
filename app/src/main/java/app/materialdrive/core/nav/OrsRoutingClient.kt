@@ -10,19 +10,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/*
- * openrouteservice directions, POST /v2/directions/driving-car/geojson (docs: openrouteservice.org
- * "Requests and Return Types", "Instruction Types", "Geometry Decoding").
- *  - Auth: the key is sent in the Authorization header.
- *  - Request body: coordinates are [lon, lat] pairs; "instructions": true returns turn-by-turn steps.
- *  - The /geojson endpoint returns the geometry as explicit LineString coordinates [lon, lat(, ele)],
- *    so no polyline decoding is needed. features[0].properties holds summary and segments[].steps[].
- *  - A step's way_points [i, j] are indices into the coordinates; the maneuver happens at i.
- *  - Step type codes: 0 left, 1 right, 2 sharp left, 3 sharp right, 4 slight left, 5 slight right,
- *    6 straight, 7 enter roundabout, 8 exit roundabout, 9 u-turn, 10 goal, 11 depart,
- *    12 keep left, 13 keep right. A step name of "-" means the road has no name.
- * Step field names are as in the ORS API reference.
- */
+// openrouteservice /v2/directions/driving-car/geojson. Coordinates are [lon, lat].
+// Step types: 0 left, 1 right, 2 sharp left, 3 sharp right, 4 slight left, 5 slight right, 6 straight,
+// 7 enter roundabout, 8 exit roundabout, 9 u-turn, 10 goal, 11 depart, 12 keep left, 13 keep right.
 class OrsRoutingClient(
     private val http: OkHttpClient,
     private val keyProvider: () -> String,
@@ -32,7 +22,7 @@ class OrsRoutingClient(
     override suspend fun route(from: LatLon, to: LatLon): RouteResult {
         val key = keyProvider().trim()
         val base = baseUrl()
-        // The public server needs a key; a self-hosted one usually has none.
+        // Self-hosted servers usually need no key.
         if (key.isEmpty() && base == Servers.ROUTING) return RouteResult.Failure(RouteFailure.NO_KEY)
 
         val body = """{"coordinates":[[${from.lon},${from.lat}],[${to.lon},${to.lat}]],"instructions":true,"units":"m"}"""

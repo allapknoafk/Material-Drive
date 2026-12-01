@@ -12,13 +12,13 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-/** GPS fixes from Android's own LocationManager (no Google Play services). Needs location permission. */
+// Android's LocationManager. No Google Play services.
 class PlatformLocationSource(private val context: Context) : LocationSource {
 
     @SuppressLint("MissingPermission")
     override fun fixes(): Flow<LocationFix> = callbackFlow {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        // An explicit object, not a lambda: on API < 30 the other callbacks are abstract.
+        // Not a lambda: the other callbacks are abstract below API 30.
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 trySend(location.toFix())

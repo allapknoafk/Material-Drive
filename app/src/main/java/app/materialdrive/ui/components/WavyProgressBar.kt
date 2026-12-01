@@ -28,10 +28,6 @@ import kotlin.math.sin
 private const val TWO_PI_BAR = (2 * PI).toFloat()
 private const val BAR_DRIFT_TURNS_PER_S = 0.45f
 
-/**
- * A thin wavy line (the same wave as the speed ring) that fills from left to right as the drive progresses,
- * with a dot riding the wave at the end of the filled part.
- */
 @Composable
 fun WavyProgressBar(
     progress: Float,

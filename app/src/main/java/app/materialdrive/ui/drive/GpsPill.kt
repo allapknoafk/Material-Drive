@@ -41,10 +41,6 @@ import kotlin.math.sin
 
 private const val TWO_PI_SPIN = (2 * PI).toFloat()
 
-/**
- * The GPS status as a small pill in the top bar: a squiggly spinner and pulsing dots while the GPS is being found,
- * or a still icon when the signal has been lost.
- */
 @Composable
 fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
     val warning = LocalSemantic.current
@@ -72,7 +68,6 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A short wavy arc (the speed ring's wave) that turns round and round. */
 @Composable
 private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "spinner")
@@ -99,14 +94,12 @@ private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
     }
 }
 
-/** Three small dots that pulse one after another, the way a "loading" indicator does. */
 @Composable
 private fun PulsingDots(color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "dots")
     val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Restart), label = "dots-t")
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { i ->
-            // Each dot peaks a third of a cycle after the one before it.
             val x = ((t - i / 3f) % 1f + 1f) % 1f
             val pulse = if (animated) (1f - x).coerceIn(0f, 1f).let { it * it } else 0.6f
             Canvas(Modifier.size(4.dp)) { drawCircle(color.copy(alpha = 0.25f + 0.75f * pulse)) }

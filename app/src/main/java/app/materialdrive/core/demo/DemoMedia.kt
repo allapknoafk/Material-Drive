@@ -10,11 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/**
- * A pretend music player for the Demo drive, so the player shows a song instead of the "connect a music app" prompt.
- * The songs and artists are made up. It plays, pauses and skips like the real thing, and rolls on to the next song
- * when one finishes. It plays no sound.
- */
 class DemoMedia(scope: CoroutineScope) : MediaController {
     private class Track(val title: String, val artist: String, val durationMs: Long)
 
@@ -64,7 +59,6 @@ class DemoMedia(scope: CoroutineScope) : MediaController {
     }
 
     override fun previous() {
-        // Well into a song, "previous" restarts it, like most players; at the start it goes back a song.
         if (_state.value.positionMs > 3_000) {
             _state.value = snapshot(0, _state.value.isPlaying)
         } else {

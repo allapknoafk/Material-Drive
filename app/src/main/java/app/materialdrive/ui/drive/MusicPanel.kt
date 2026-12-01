@@ -41,12 +41,10 @@ import app.materialdrive.ui.components.WavyProgressBar
 import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.components.rememberJiggler
 
-/** Sizes of the previous / play / next buttons (play is wider). Smaller on short screens. */
 data class ControlSizes(val side: Dp, val play: Dp, val height: Dp, val spacing: Dp = 12.dp) {
     companion object {
         val Large = ControlSizes(side = 88.dp, play = 112.dp, height = 88.dp)
         val Small = ControlSizes(side = 58.dp, play = 106.dp, height = 45.dp, spacing = 16.dp)
-        /** For the one-row "now playing" strip on short screens. */
         val Tiny = ControlSizes(side = 35.dp, play = 45.dp, height = 35.dp, spacing = 4.dp)
     }
 }
@@ -76,7 +74,6 @@ fun MediaControls(
     }
 }
 
-/** Compact-mode music card: tap to open the full player. */
 @Composable
 fun NowPlayingCard(media: MediaState, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val jiggler = rememberJiggler()
@@ -94,7 +91,6 @@ fun NowPlayingCard(media: MediaState, onOpen: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** One row for short screens: the track on the left, the three buttons on the right. Tap the track to open the player. */
 @Composable
 fun NowPlayingStrip(media: MediaState, actions: DriveActions, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val jiggler = rememberJiggler()
@@ -140,11 +136,6 @@ private fun subtitle(media: MediaState) = when {
     else -> media.artist ?: ""
 }
 
-/**
- * Half map, half player; the speed, trip and miles area is hidden while this is open.
- * On [compact] (short) screens the album art becomes a small thumbnail beside the title so the
- * title, progress and controls all fit without squashing.
- */
 @Composable
 fun MusicPanel(
     state: DriveUiState,
@@ -155,7 +146,6 @@ fun MusicPanel(
     modifier: Modifier = Modifier,
 ) {
     val media = state.media
-    // Half and half, with the same gap as the directions / progress card row above (see DriveScreen).
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(paneGap(compact, music = true))) {
         MapSurface(
             position = state.position, bearingDeg = state.bearingDeg, route = state.route, zoom = state.zoom,
@@ -205,7 +195,6 @@ private fun Titles(media: MediaState, compact: Boolean) {
 @Composable
 private fun Progress(media: MediaState, animated: Boolean, compact: Boolean) {
     Column {
-        // The same squiggly line as the drive progress card, in the second accent.
         WavyProgressBar(
             progress = if (media.durationMs > 0) (media.positionMs.toFloat() / media.durationMs).coerceIn(0f, 1f) else 0f,
             animated = animated,

@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
 
-/** Map buttons: heading-up / north-up, tilted 3D view, then zoom in and out. */
 @Composable
 fun ZoomButtons(
     onZoomIn: () -> Unit,

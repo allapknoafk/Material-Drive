@@ -1,12 +1,5 @@
 package app.materialdrive.core.demo
 
-/**
- * A real stretch of California Highway 1 (Cabrillo Highway) in Big Sur, from Garrapata State Park south to the
- * Bixby Creek Bridge, for the Demo drive. Route geometry and the final turn come from OpenStreetMap data
- * (c) OpenStreetMap contributors, under the Open Database License.
- *
- * Latitude and longitude pairs, in driving order.
- */
 internal val DEMO_ROUTE_LAT_LON = doubleArrayOf(
     36.45545, -121.92389, 36.45443, -121.92403, 36.45378, -121.92424, 36.45314, -121.92459,
     36.45263, -121.92500, 36.45204, -121.92559, 36.45188, -121.92574, 36.45161, -121.92597,
@@ -49,7 +42,6 @@ internal val DEMO_ROUTE_LAT_LON = doubleArrayOf(
     36.37275, -121.90143, 36.37280, -121.90139, 36.37284, -121.90137,
 )
 
-/** Index (into the point pairs) where the route turns left onto Coast Road. */
 internal const val DEMO_TURN_POINT = 140
 
 internal const val DEMO_HIGHWAY_M = 10226.0

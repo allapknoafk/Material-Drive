@@ -12,10 +12,6 @@ data class MediaState(
     val hasAccess: Boolean,
 )
 
-/**
- * Builds the UI state from raw session values. Without notification access nothing about the music
- * is shown. Blank text becomes null, an unknown length becomes 0, and position stays within 0..length.
- */
 fun mapPlayback(
     title: String?,
     artist: String?,

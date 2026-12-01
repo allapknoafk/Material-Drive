@@ -13,11 +13,7 @@ import com.materialkolor.hct.Hct
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * One colorway's look. Hue is the base color; the rest are Hct numbers:
- * accent (aC chroma, aT tone), deep containers (cC, cT), background tint (sC), and the second accent
- * (tShift degrees from the hue, tC, tT).
- */
+// Hue, then HCT chroma/tone pairs for the accent, containers, surface tint and second accent.
 data class Recipe(
     val hue: Double,
     val aC: Double, val aT: Double,
@@ -26,26 +22,20 @@ data class Recipe(
     val tShift: Double, val tC: Double, val tT: Double,
 )
 
-/** How much of each card's tinted color stays on pure black (0 = the card is black too, 1 = full tint). */
 data class AmoledCards(val tintChroma: Double, val low: Double, val card: Double, val high: Double, val highest: Double, val bright: Double)
 
-/** The warning colors, shared by every colorway. */
 data class Semantic(
     val danger: Color, val onDanger: Color, val dangerContainer: Color, val onDangerContainer: Color,
     val warning: Color, val onWarning: Color, val warningContainer: Color, val onWarningContainer: Color,
-    /** A soft, light yellow for calm status messages (the GPS pill), the same in every colorway. */
     val calm: Color, val onCalm: Color,
 )
 
-/** A color scheme plus the warning colors that go with it. */
 data class DrivePalette(val scheme: ColorScheme, val semantic: Semantic)
 
-/** Hand-tuned numbers (dark tinted and AMOLED modes). */
 internal object DriveDesign {
     const val DANGER_HUE = 27.0 // a true red; warnings stay amber at 75
     const val WARNING_HUE = 75.0
     const val HARMONIZE = true
-    /** A yellower hue than the warning amber, for the calm GPS pill. */
     const val CALM_HUE = 95.0
     val amoled = AmoledCards(tintChroma = 5.0, low = 0.0, card = 0.09, high = 0.7, highest = 0.62, bright = 0.62)
 
@@ -53,7 +43,6 @@ internal object DriveDesign {
     val forest = Recipe(159.5, 41.0, 70.0, 130.0, 45.0, 1.0, -140.0, 33.0, 45.0)
     val sunset = Recipe(43.5, 35.0, 45.0, 85.0, 35.0, 1.0, -180.0, 20.0, 55.0)
     val rose = Recipe(0.0, 50.0, 50.0, 50.0, 28.0, 1.0, -177.0, 21.0, 43.0)
-    /** Wallpaper uses these numbers with the hue taken from the phone. */
     val wallpaper = Recipe(297.9, 41.0, 70.0, 130.0, 45.0, 1.0, -138.0, 48.0, 59.0)
 
     fun recipeFor(way: Colorway, systemHue: Double?): Recipe? = when (way) {
@@ -66,15 +55,12 @@ internal object DriveDesign {
     }
 }
 
-/**
- * The colored themes are always High contrast (the level they were tuned under). Mono keeps its soft base scheme.
- */
 fun contrastFor(colorway: Colorway): ContrastLevel =
     if (colorway == Colorway.MONO) ContrastLevel.STANDARD else ContrastLevel.HIGH
 
 val LocalSemantic = staticCompositionLocalOf { paletteFor(Colorway.MONO, dark = true).semantic }
 
-/** WCAG contrast ratio between two colors. */
+// WCAG contrast ratio.
 fun contrastRatio(a: Color, b: Color): Double {
     val x = luminance(a)
     val y = luminance(b)
@@ -108,7 +94,6 @@ private fun wrap(h: Double) = ((h % 360) + 360) % 360
 
 private fun hct(h: Double, c: Double, t: Double) = Color(Hct.from(wrap(h), c, t).toInt())
 
-/** Smallest t in 0..1 for which [ok] holds, assuming it is monotone. */
 private fun firstT(ok: (Double) -> Boolean): Double {
     var lo = 0.0
     var hi = 1.0
@@ -119,7 +104,6 @@ private fun firstT(ok: (Double) -> Boolean): Double {
     return hi
 }
 
-/** Move the text color (and, if allowed, its background) apart until the pair reaches [target]. */
 private fun push(fg: Color, bg: Color, target: Double, moveBg: Boolean): Pair<Color, Color> {
     if (contrastRatio(fg, bg) >= target) return fg to bg
     val end = if (luminance(fg) >= luminance(bg)) Color.White else Color.Black
@@ -135,14 +119,12 @@ private fun push(fg: Color, bg: Color, target: Double, moveBg: Boolean): Pair<Co
 
 private class Target(val text: Double, val line: Double)
 
-/** Standard only guarantees the accessible minimum for text; the other levels push harder. */
 private fun ContrastLevel.target(): Target? = when (this) {
     ContrastLevel.STANDARD -> Target(4.5, 0.0)
     ContrastLevel.MEDIUM -> Target(7.0, 3.0)
     ContrastLevel.HIGH -> Target(12.0, 4.5)
 }
 
-/** Text role, its background role, and whether the background may move. */
 private val PAIRS = listOf(
     Triple("onPrimary", "primary", true), Triple("onPrimaryContainer", "primaryContainer", true),
     Triple("onSecondaryContainer", "secondaryContainer", true), Triple("onTertiaryContainer", "tertiaryContainer", true),
@@ -188,7 +170,6 @@ private fun applyContrast(scheme: ColorScheme, sem: Semantic, level: ContrastLev
     return s to c
 }
 
-/** Warning colors nudged up to 15 degrees toward the accent so they sit with the theme but still read as warnings. */
 private fun semanticFor(primary: Color, dark: Boolean): Semantic {
     fun hz(c: Color) = if (DriveDesign.HARMONIZE) Color(Blend.harmonize(c.toArgb(), primary.toArgb())) else c
     val d = DriveDesign.DANGER_HUE
@@ -197,7 +178,7 @@ private fun semanticFor(primary: Color, dark: Boolean): Semantic {
         Semantic(
             hz(hct(d, 110.0, 66.0)), hz(hct(d, 80.0, 12.0)), hz(hct(d, 90.0, 30.0)), hz(hct(d, 40.0, 92.0)),
             hz(hct(w, 100.0, 78.0)), hz(hct(w, 80.0, 12.0)), hz(hct(w, 80.0, 28.0)), hz(hct(w, 40.0, 92.0)),
-            hct(DriveDesign.CALM_HUE, 34.0, 91.0), hct(DriveDesign.CALM_HUE, 40.0, 13.0), // light and soft, not harmonized: it stays yellow
+            hct(DriveDesign.CALM_HUE, 34.0, 91.0), hct(DriveDesign.CALM_HUE, 40.0, 13.0), // not harmonized, so it stays yellow
         )
     } else {
         Semantic(
@@ -246,12 +227,6 @@ private fun darkScheme(r: Recipe, amoled: Boolean): ColorScheme {
     )
 }
 
-/**
- * The colors for a colorway. Mono is the fixed base scheme. The colored ones are built from the hand-tuned
- * recipes in dark mode and from the Material vibrant palette in light mode. [contrast] pushes text and its
- * background apart (see [ContrastLevel]). [systemHue] is the phone's own accent hue for Wallpaper; without it
- * Wallpaper falls back to Mono.
- */
 fun paletteFor(
     colorway: Colorway,
     dark: Boolean,
@@ -267,7 +242,6 @@ fun paletteFor(
         else -> MonoLightScheme
     }
     val (s, c) = applyContrast(scheme, semanticFor(scheme.primary, dark), contrast)
-    // Mono at Standard is the fixed base scheme, so only its warning colors get the floor.
     val keepSpec = recipe == null && contrast == ContrastLevel.STANDARD
     return DrivePalette(if (keepSpec) scheme else s, c)
 }
@@ -275,6 +249,5 @@ fun paletteFor(
 private val MAP_DARK = Color(0xFF202020)
 private val MAP_LIGHT = Color(0xFFEDE9E3)
 
-/** The route line: the theme's second accent, lifted only as far as needed to stay visible on the map (3:1). */
 fun routeLineColor(scheme: ColorScheme, dark: Boolean): Color =
     push(scheme.tertiary, if (dark) MAP_DARK else MAP_LIGHT, 3.0, false).first

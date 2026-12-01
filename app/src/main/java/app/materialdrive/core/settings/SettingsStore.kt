@@ -11,14 +11,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Map apps the destination can be handed to. Package ids checked against F-Droid and Google Play listings. */
 enum class MapApp(val label: String, val packageName: String?) {
     ORGANIC_MAPS("Organic Maps", "app.organicmaps"),
     GOOGLE_MAPS("Google Maps", "com.google.android.apps.maps"),
     ANY("Any map app", null),
 }
 
-/** Color themes. MONO is the hand-tuned default; WALLPAPER follows the system palette on Android 12+. */
 enum class Colorway(val label: String) {
     MONO("Mono"),
     OCEAN("Ocean"),
@@ -28,13 +26,11 @@ enum class Colorway(val label: String) {
     WALLPAPER("Wallpaper"),
 }
 
-/** What fills the left side of Drive mode. Tapping the speed ring always opens the full-screen stats. */
 enum class DriveView(val label: String) {
     MAP("Map"),
     PROGRESS("Progress"),
 }
 
-/** How strongly text and controls stand out from their background. The app uses High for the colored themes and Standard for Mono. */
 enum class ContrastLevel(val label: String) {
     STANDARD("Standard"),
     MEDIUM("Medium"),
@@ -49,17 +45,11 @@ data class Settings(
     val dark: Boolean = true,
     val animated: Boolean = true,
     val colorway: Colorway = Colorway.MONO,
-    /** Pure-black backgrounds in dark mode (saves power on AMOLED/OLED screens). */
     val amoled: Boolean = false,
-    /** Short buzzes on presses and with the screen ripple. */
     val haptics: Boolean = true,
-    /** Speed at which the ring warns, in the chosen units; 0 is off. */
     val speedAlert: Int = 0,
-    /** Replay a scripted drive on Highway 1 instead of using the real GPS and routing. For trying the app indoors. */
     val demo: Boolean = false,
-    /** Map (default) or a progress view on the left of the compact Drive layout. */
     val driveView: DriveView = DriveView.MAP,
-    /** Custom server addresses; blank uses the built-in server (see [Servers]). */
     val routingServer: String = "",
     val searchServer: String = "",
     val mapStyleLight: String = "",
