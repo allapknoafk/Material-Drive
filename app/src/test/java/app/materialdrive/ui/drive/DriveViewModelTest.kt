@@ -232,6 +232,18 @@ class DriveViewModelTest {
     }
 
     @Test
+    fun the_position_is_saved_every_30_seconds_and_at_the_end() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(100.0, 10_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(300.0, 31_000)); runCurrent()
+        assertEquals(2, r.trips.positionSaves)
+        r.vm.endDrive(); runCurrent()
+        assertEquals(3, r.trips.positionSaves)
+    }
+
+    @Test
     fun miles_shows_lifetime_at_start_plus_current_trip() = drive {
         val r = Rig(startingLifetimeM = 5000.0)
         r.vm.start(null); runCurrent()

@@ -67,6 +67,7 @@ class DriveViewModel(
     private var quietJob: Job? = null
     private var quietSeconds = 0
     private var lastGesture: Long? = null
+    private var lastSavedAtMs: Long? = null
 
     init {
         viewModelScope.launch { settings.settings.collect { current = it } }
@@ -82,6 +83,7 @@ class DriveViewModel(
         arrivedSpoken = false
         routeRequested = false
         lastFix = null
+        lastSavedAtMs = null
         lastSnapshot = TripSnapshot(0.0, 0, null)
         tracker.reset()
         _ui.update { DriveUiState(destination = destination, message = DriveMessage.NO_FIX, media = it.media) }
@@ -124,6 +126,7 @@ class DriveViewModel(
         routeJob?.cancel()
         job.cancel()
         viewModelScope.launch {
+            lastFix?.let { tripStore.saveLastPosition(LatLon(it.lat, it.lon)) }
             autosaver?.flush()
             autosaver?.cancel()
             autosaver = null
@@ -180,6 +183,11 @@ class DriveViewModel(
         val position = LatLon(fix.lat, fix.lon)
         val guidance = engine?.onFix(fix)?.also { handleGuidance(it, position) }
         quietSeconds = 0
+        val savedAt = lastSavedAtMs
+        if (savedAt == null || fix.timeMs - savedAt >= POSITION_SAVE_EVERY_MS) {
+            lastSavedAtMs = fix.timeMs
+            viewModelScope.launch { tripStore.saveLastPosition(position) }
+        }
         val speed = mpsToSpeed(fix.speedMps, current.units)
         _ui.update {
             it.copy(
@@ -249,6 +257,7 @@ class DriveViewModel(
     }
 
     private companion object {
+        const val POSITION_SAVE_EVERY_MS = 30_000L
         val ROUTE_MESSAGES = setOf(
             DriveMessage.NO_KEY, DriveMessage.BAD_KEY, DriveMessage.RATE_LIMITED,
             DriveMessage.NO_ROUTE, DriveMessage.NO_INTERNET,

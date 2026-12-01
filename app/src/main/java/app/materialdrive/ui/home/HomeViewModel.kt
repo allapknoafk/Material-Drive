@@ -91,7 +91,8 @@ class HomeViewModel(
         previewJob = viewModelScope.launch {
             val lifetime = tripStore.lifetimeMeters.first()
             val last = tripStore.lastTrip.first()
-            _ui.update { it.copy(lifetimeMeters = lifetime, lastTrip = last) }
+            val start = runCatching { location.lastKnown() }.getOrNull() ?: tripStore.lastPosition.first()
+            _ui.update { it.copy(lifetimeMeters = lifetime, lastTrip = last, position = start ?: it.position) }
             try {
                 location.fixes().collect { fix ->
                     _ui.update {

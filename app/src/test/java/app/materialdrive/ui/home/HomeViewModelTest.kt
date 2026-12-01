@@ -123,6 +123,32 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun preview_starts_at_the_systems_last_known_location() = runTest(dispatcher) {
+        val r = rig()
+        r.location.lastKnown = LatLon(1.0, 2.0)
+        r.vm.startPreview(); runCurrent()
+        assertEquals(LatLon(1.0, 2.0), r.ui.position)
+    }
+
+    @Test
+    fun preview_falls_back_to_the_saved_position() = runTest(dispatcher) {
+        val r = rig()
+        r.trips.lastPos = LatLon(3.0, 4.0)
+        r.vm.startPreview(); runCurrent()
+        assertEquals(LatLon(3.0, 4.0), r.ui.position)
+    }
+
+    @Test
+    fun a_throwing_last_known_location_does_not_crash() = runTest(dispatcher) {
+        val r = rig()
+        r.location.lastKnownThrows = true
+        r.vm.startPreview(); runCurrent()
+        assertNull(r.ui.position)
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        assertEquals(LatLon(0.0, 0.0), r.ui.position)
+    }
+
+    @Test
     fun preview_on_a_device_with_no_gps_does_not_crash() = runTest(dispatcher) {
         val vm = HomeViewModel(
             FakeGeocoder(SearchResult.Ok(emptyList())),

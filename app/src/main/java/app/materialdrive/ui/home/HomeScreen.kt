@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.materialdrive.core.map.HOME_ZOOM
 import app.materialdrive.core.map.MapSurface
 import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.ui.components.RecenterButton
@@ -126,7 +127,7 @@ private class MapControl(val following: Boolean, val onUserPan: () -> Unit, val 
 @Composable
 private fun HomeMap(state: HomeUiState, map: MapControl, modifier: Modifier) {
     Box(modifier) {
-        MapSurface(state.position, null, null, Modifier.fillMaxSize(), following = map.following, onUserPan = map.onUserPan)
+        MapSurface(state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM, following = map.following, onUserPan = map.onUserPan)
         if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }
 }

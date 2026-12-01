@@ -3,6 +3,7 @@ package app.materialdrive.core.trip
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import app.materialdrive.core.nav.LatLon
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -59,6 +60,21 @@ class TripStoreTest {
         scope.coroutineContext[Job]!!.cancel()
     }
 
+    @Test
+    fun last_position_round_trips() = runTest {
+        val file = File(tmp.root, "pos.preferences_pb")
+        val scopeA = CoroutineScope(Job())
+        val a = DataStoreTripStore(open(scopeA, file))
+        assertNull(a.lastPosition.first())
+        a.saveLastPosition(LatLon(36.6, -121.9))
+        scopeA.coroutineContext[Job]!!.cancelAndJoin()
+
+        val scopeB = CoroutineScope(Job())
+        val b = DataStoreTripStore(open(scopeB, file))
+        assertEquals(LatLon(36.6, -121.9), b.lastPosition.first())
+        scopeB.coroutineContext[Job]!!.cancel()
+    }
+
     private class RecordingStore : TripStore {
         val added = mutableListOf<Double>()
         val saved = mutableListOf<TripSnapshot>()
@@ -66,6 +82,8 @@ class TripStoreTest {
         override val lastTrip = kotlinx.coroutines.flow.flowOf<TripSnapshot?>(null)
         override suspend fun addMeters(meters: Double) { added += meters }
         override suspend fun saveLastTrip(trip: TripSnapshot) { saved += trip }
+        override val lastPosition = kotlinx.coroutines.flow.flowOf<LatLon?>(null)
+        override suspend fun saveLastPosition(at: LatLon) = Unit
     }
 
     @Test

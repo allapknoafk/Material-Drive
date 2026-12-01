@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 class DemoLocationSource : LocationSource {
     override fun fixes(): Flow<LocationFix> = DemoDrive.fixes()
+    override fun lastKnown(): LatLon = DemoDrive.route.points.first()
 }
 
 class DemoRoutingClient : RoutingClient {

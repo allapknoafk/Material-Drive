@@ -7,6 +7,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.trip.LocationFix
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,20 @@ class PlatformLocationSource(private val context: Context) : LocationSource {
             close(e) // no GPS provider on this device
         }
         awaitClose { manager.removeUpdates(listener) }
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun lastKnown(): LatLon? = try {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val newest = newestFix(
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+                .map { manager.getLastKnownLocation(it)?.toFix() },
+        )
+        newest?.let { LatLon(it.lat, it.lon) }
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null // provider missing on this device
     }
 
     private companion object {
