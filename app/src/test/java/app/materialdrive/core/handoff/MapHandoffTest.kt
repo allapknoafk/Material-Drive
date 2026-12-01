@@ -22,9 +22,24 @@ class MapHandoffTest {
     }
 
     @Test
-    fun specific_apps_have_a_package_and_ANY_has_none() {
-        assertEquals("app.organicmaps", MapApp.ORGANIC_MAPS.packageName)
-        assertEquals("com.google.android.apps.maps", MapApp.GOOGLE_MAPS.packageName)
-        assertNull(MapApp.ANY.packageName)
+    fun map_apps_list_their_package_ids_in_order() {
+        assertEquals(listOf("app.organicmaps"), MapApp.ORGANIC_MAPS.packages)
+        assertEquals(listOf("app.comaps.fdroid", "app.comaps.google", "app.comaps"), MapApp.COMAPS.packages)
+        assertEquals(listOf("net.osmand.plus", "net.osmand"), MapApp.OSMAND.packages)
+        assertEquals(listOf("com.google.android.apps.maps"), MapApp.GOOGLE_MAPS.packages)
+        assertEquals(emptyList<String>(), MapApp.ANY.packages)
+        assertEquals(listOf("ORGANIC_MAPS", "COMAPS", "OSMAND", "GOOGLE_MAPS", "ANY"), MapApp.entries.map { it.name })
+    }
+
+    @Test
+    fun installedPackage_returns_the_first_installed_id_in_order() {
+        assertEquals("app.comaps.google", installedPackage(MapApp.COMAPS) { it == "app.comaps.google" || it == "app.comaps" })
+        assertEquals("net.osmand", installedPackage(MapApp.OSMAND) { it == "net.osmand" })
+    }
+
+    @Test
+    fun installedPackage_is_null_when_nothing_is_installed_or_for_ANY() {
+        assertNull(installedPackage(MapApp.OSMAND) { false })
+        assertNull(installedPackage(MapApp.ANY) { true })
     }
 }

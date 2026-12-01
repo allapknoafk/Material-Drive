@@ -154,7 +154,8 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
                         onMaterialDrive = { startDrive(if (settings.demo) DemoDrive.destination else null) },
                         onDriveInStyle = { state.selected?.let { startDrive(it) } },
                         onOpenInMapApp = { place ->
-                            runCatching { context.startActivity(handoffIntent(place, settings.mapApp)) }
+                            val installed = { pkg: String -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess }
+                            runCatching { context.startActivity(handoffIntent(place, settings.mapApp, installed)) }
                         },
                         onOpenSettings = { go(Screen.SETTINGS) },
                         onMapApp = { app -> updateSettings { it.copy(mapApp = app) } },

@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-enum class MapApp(val label: String, val packageName: String?) {
-    ORGANIC_MAPS("Organic Maps", "app.organicmaps"),
-    GOOGLE_MAPS("Google Maps", "com.google.android.apps.maps"),
-    ANY("Any map app", null),
+enum class MapApp(val label: String, val packages: List<String>) {
+    ORGANIC_MAPS("Organic Maps", listOf("app.organicmaps")),
+    COMAPS("CoMaps", listOf("app.comaps.fdroid", "app.comaps.google", "app.comaps")),
+    OSMAND("OsmAnd", listOf("net.osmand.plus", "net.osmand")),
+    GOOGLE_MAPS("Google Maps", listOf("com.google.android.apps.maps")),
+    ANY("Any map app", emptyList()),
 }
 
 enum class Colorway(val label: String) {

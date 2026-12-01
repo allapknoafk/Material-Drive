@@ -16,8 +16,11 @@ fun geoUriString(place: Place): String {
     return "geo:$lat,$lon?q=$lat,$lon($label)"
 }
 
-fun handoffIntent(place: Place, app: MapApp): Intent =
+fun installedPackage(app: MapApp, isInstalled: (String) -> Boolean): String? =
+    app.packages.firstOrNull(isInstalled)
+
+fun handoffIntent(place: Place, app: MapApp, isInstalled: (String) -> Boolean): Intent =
     Intent(Intent.ACTION_VIEW, Uri.parse(geoUriString(place))).apply {
-        app.packageName?.let { setPackage(it) }
+        installedPackage(app, isInstalled)?.let { setPackage(it) }
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
