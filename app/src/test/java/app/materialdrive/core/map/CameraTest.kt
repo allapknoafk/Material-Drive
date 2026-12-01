@@ -1,6 +1,8 @@
 package app.materialdrive.core.map
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CameraTest {
@@ -15,5 +17,27 @@ class CameraTest {
     @Test fun headingUpUsesBearingOrNorth() {
         assertEquals(90.0, idleCamera(14.0, headingUp = true, tilted = false, bearingDeg = 90f).bearing, 0.0)
         assertEquals(0.0, idleCamera(14.0, headingUp = true, tilted = false, bearingDeg = null).bearing, 0.0)
+    }
+
+    private val base = ViewState(zoom = 4.0, tilted = false, headingUp = true)
+
+    @Test fun firstRunDoesNotMove() {
+        assertFalse(shouldIdleMove(null, base))
+    }
+
+    @Test fun unchangedDoesNotMove() {
+        assertFalse(shouldIdleMove(base, base.copy()))
+    }
+
+    @Test fun zoomChangeMoves() {
+        assertTrue(shouldIdleMove(base, base.copy(zoom = 5.0)))
+    }
+
+    @Test fun tiltToggleMoves() {
+        assertTrue(shouldIdleMove(base, base.copy(tilted = true)))
+    }
+
+    @Test fun headingToggleMoves() {
+        assertTrue(shouldIdleMove(base, base.copy(headingUp = false)))
     }
 }

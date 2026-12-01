@@ -103,6 +103,7 @@ fun MapSurface(
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var styleReady by remember { mutableStateOf(false) }
+    val lastView = remember { object { var value: ViewState? = null } }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
@@ -209,8 +210,12 @@ fun MapSurface(
         val m = map ?: return@LaunchedEffect
         val style = m.style?.takeIf { styleReady } ?: return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(CAR_SOURCE) ?: return@LaunchedEffect
+        val view = ViewState(zoom, tilted, headingUp)
+        val before = lastView.value
+        lastView.value = view
         if (position == null) {
             source.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
+            if (!shouldIdleMove(before, view)) return@LaunchedEffect
             val now = m.cameraPosition
             val want = idleCamera(zoom, headingUp, tilted, bearingDeg)
             val camera = CameraPosition.Builder(now).zoom(want.zoom).bearing(want.bearing).tilt(want.tilt).build()
@@ -273,3 +278,8 @@ internal fun idleCamera(
     bearing = if (headingUp) (bearingDeg ?: 0f).toDouble() else 0.0,
     tilt = if (tilted) TILT_DEGREES else 0.0,
 )
+
+internal data class ViewState(val zoom: Double, val tilted: Boolean, val headingUp: Boolean)
+
+// The first pass keeps the initial world view; only a real change moves the camera without a fix.
+internal fun shouldIdleMove(before: ViewState?, now: ViewState): Boolean = before != null && before != now
