@@ -57,7 +57,7 @@ fun OpenInButton(
     var open by remember { mutableStateOf(false) }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
         DriveButton(
-            onClick = { onOpen(place) }, label = "Open in ${mapApp.label}", icon = Icons.AutoMirrored.Rounded.OpenInNew,
+            onClick = { onOpen(place) }, label = openInLabel(mapApp), icon = Icons.AutoMirrored.Rounded.OpenInNew,
             style = DriveButtonStyle.Outlined, height = RowHeight, modifier = Modifier.weight(1f),
         )
         Box {

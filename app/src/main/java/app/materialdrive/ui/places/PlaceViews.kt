@@ -49,6 +49,7 @@ import app.materialdrive.core.places.NearbyPlace
 import app.materialdrive.core.places.PlaceCategory
 import app.materialdrive.core.places.openState
 import app.materialdrive.core.places.placeSubtitle
+import app.materialdrive.core.settings.MapApp
 import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.ui.components.DriveButton
@@ -67,6 +68,8 @@ private val ModernCorner = 14.dp
 internal val RowHeight = 48.dp
 
 fun driveButtonLabel(selected: Place?): String = selected?.let { "Drive · ${resultLines(it.name).first}" } ?: "Drive"
+
+fun openInLabel(app: MapApp): String = if (app == MapApp.ANY) "Open in a map app" else "Open in ${app.label}"
 
 @Composable
 fun HomeDriveButton(place: Place?, onClick: () -> Unit, modifier: Modifier = Modifier) {

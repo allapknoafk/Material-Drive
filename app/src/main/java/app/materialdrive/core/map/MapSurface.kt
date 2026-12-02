@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -267,10 +268,11 @@ fun MapSurface(
         source.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    // Keyed on the points only, so a new list fits once and later fixes or theme changes leave the camera alone.
-    LaunchedEffect(map, fit) {
+    // A new list or a rotation (the start inset) refits, a frame on so the map has its new size; fixes and the keyboard don't.
+    LaunchedEffect(map, fit, fitStartInset) {
         val m = map ?: return@LaunchedEffect
         val points = fit ?: return@LaunchedEffect
+        withFrameNanos { }
         val density = context.resources.displayMetrics.density
         val pad = (FIT_PADDING_DP * density).toInt()
         val top = pad + (fitTopInset.value * density).toInt()

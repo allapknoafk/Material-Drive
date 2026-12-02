@@ -3,6 +3,7 @@ package app.materialdrive.ui.places
 import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
 import app.materialdrive.core.places.ReviewSummary
+import app.materialdrive.core.settings.MapApp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -37,5 +38,16 @@ class PlaceViewsTest {
     @Test
     fun reviews_headline_marks_the_server_cap() {
         assertEquals("20+ reviews", headline(20))
+    }
+
+    @Test
+    fun open_in_names_the_chosen_app() {
+        assertEquals("Open in Organic Maps", openInLabel(MapApp.ORGANIC_MAPS))
+        assertEquals("Open in OsmAnd", openInLabel(MapApp.OSMAND))
+    }
+
+    @Test
+    fun open_in_reads_plainly_for_any_app() {
+        assertEquals("Open in a map app", openInLabel(MapApp.ANY))
     }
 }
