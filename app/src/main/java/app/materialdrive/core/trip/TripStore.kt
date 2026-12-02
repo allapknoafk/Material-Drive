@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import app.materialdrive.core.nav.LatLon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,20 +16,30 @@ import kotlinx.coroutines.launch
 interface TripStore {
     val lifetimeMeters: Flow<Double>
     val lastTrip: Flow<TripSnapshot?>
+    val lastPosition: Flow<LatLon?>
     suspend fun addMeters(meters: Double)
     suspend fun saveLastTrip(trip: TripSnapshot)
+    suspend fun saveLastPosition(at: LatLon)
 }
 
 class DataStoreTripStore(private val dataStore: DataStore<Preferences>) : TripStore {
     private val lifetimeKey = doublePreferencesKey("lifetime_m")
     private val lastDistanceKey = doublePreferencesKey("last_trip_distance_m")
     private val lastElapsedKey = longPreferencesKey("last_trip_elapsed_ms")
+    private val lastLatKey = doublePreferencesKey("last_lat")
+    private val lastLonKey = doublePreferencesKey("last_lon")
 
     override val lifetimeMeters: Flow<Double> = dataStore.data.map { it[lifetimeKey] ?: 0.0 }
 
     override val lastTrip: Flow<TripSnapshot?> = dataStore.data.map { prefs ->
         val distance = prefs[lastDistanceKey] ?: return@map null
         TripSnapshot(distance, prefs[lastElapsedKey] ?: 0L, null)
+    }
+
+    override val lastPosition: Flow<LatLon?> = dataStore.data.map { prefs ->
+        val lat = prefs[lastLatKey] ?: return@map null
+        val lon = prefs[lastLonKey] ?: return@map null
+        LatLon(lat, lon)
     }
 
     override suspend fun addMeters(meters: Double) {
@@ -42,9 +53,15 @@ class DataStoreTripStore(private val dataStore: DataStore<Preferences>) : TripSt
             it[lastElapsedKey] = trip.elapsedMs
         }
     }
+
+    override suspend fun saveLastPosition(at: LatLon) {
+        dataStore.edit {
+            it[lastLatKey] = at.lat
+            it[lastLonKey] = at.lon
+        }
+    }
 }
 
-/** Handle for a running autosave. [flush] credits and saves immediately (call it from End drive). */
 class Autosave internal constructor(
     private val job: Job,
     private val flushNow: suspend () -> Unit,
@@ -53,10 +70,6 @@ class Autosave internal constructor(
     suspend fun flush() = flushNow()
 }
 
-/**
- * Every [everyMs] credits the meters driven since the last save to the lifetime total and saves the
- * current trip, so a killed app loses at most one interval.
- */
 fun CoroutineScope.autosave(
     store: TripStore,
     snapshot: () -> TripSnapshot,

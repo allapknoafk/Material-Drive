@@ -1,0 +1,81 @@
+{
+ "reviews": [
+  {
+   "payload": {
+    "sub": "geo:51.4163741,-0.76396515?q=Wickes&u=47",
+    "rating": 30,
+    "opinion": "Only one till open, customers queued up all the way to the back of the shop. ",
+    "iat": 1796050074
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:40.5630431,-122.3256339?q=Holiday%20Market&u=30",
+    "rating": 100,
+    "opinion": "I've been doing most of my shopping here since moving to Redding a couple years ago; while the prices can be a bit higher than stores like Walmart and WinCo, it's usually worth it for a much quieter environment!",
+    "iat": 1796100257
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:39.7109917,-104.9806053?q=Pho%20Haus&u=30",
+    "rating": 75,
+    "opinion": "The pho is pretty good and a big serving size, nothing mindblowing",
+    "iat": 1796075599
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:48.1976525,16.3677521?q=Trinity&u=30",
+    "rating": 80,
+    "opinion": "Schöner Irish Pub mit entsprechender Bierauswahl und amerikanischem Menü. Der Burger war gut, mit großem Patty, etwas zu sehr an den Seiten angebraten, dafür war das Bun extra getoastet/angebraten. Die Pommes waren okay, etwas zu kross und wenig gewürzt. Schade das man keine Mayo statt nur Ketchup zur Auswahl hatte. Die Bedienung ist freundlich und das Pub an einem Montag gut gefüllt. Leider waren die Räume nicht ganz warm, das hätte uns an dem kalten Tag geholfen.",
+    "iat": 1796108196
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:39.4142827,-104.8760691?q=Smoothie%20King&u=30",
+    "rating": 75,
+    "iat": 1796075836
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:39.7105657,-104.9887394?q=Safeway&u=30",
+    "rating": 50,
+    "iat": 1795982272
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:48.2092326,16.3704409?q=Josefins&u=30",
+    "rating": 80,
+    "opinion": "Nette kleine Cafebar mit saisonalen Speisen und viel Auswahl an Kaffee und Milchalternativen. War sehr ruhig mit entspannter Hintergrundmusik. Nicht gleich von außen ersichtlich das Kaffee gibt, es gibt tatsächlich auch Spritz und Drinks. ",
+    "iat": 1795969156
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:52.449922247751516,16.947859525680542?q=Marhaba%20Grill&u=30",
+    "opinion": "Kebab ok. Fatalna i opryskliwa obsługa",
+    "iat": 1795995463
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:45.2982042,6.5817515?q=Le%20Coq&u=30",
+    "rating": 80,
+    "opinion": "Terrasse bien placée avec un service efficace. Le burger vegan est pas mal du tout !\nLes bières ne sont pas locales et vraiment chères. Dommage. ",
+    "iat": 1795986512
+   }
+  },
+  {
+   "payload": {
+    "sub": "geo:50.1102271,8.6855445?q=Caf%C3%A9%20Metropol&u=30",
+    "rating": 100,
+    "opinion": "A good space to grab some breakfast/brunch with friends.  ",
+    "iat": 1795953794
+   }
+  }
+ ]
+}

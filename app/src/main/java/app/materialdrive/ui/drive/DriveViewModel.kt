@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.materialdrive.core.location.LocationSource
 import app.materialdrive.core.map.adjustZoom
 import app.materialdrive.core.map.nextHeading
+import app.materialdrive.core.map.shouldFollow
 import app.materialdrive.core.media.MediaController
 import app.materialdrive.core.nav.ARRIVED_TEXT
 import app.materialdrive.core.nav.GuidanceEngine
@@ -26,20 +27,15 @@ import app.materialdrive.core.trip.TripStore
 import app.materialdrive.core.trip.TripTracker
 import app.materialdrive.core.trip.autosave
 import app.materialdrive.core.units.mpsToSpeed
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Holds everything about a drive: location in, trip and guidance state out. The UI only observes [ui]
- * and calls the functions below; it never talks to the services.
- */
 class DriveViewModel(
     private val location: LocationSource,
     private val tracker: TripTracker,
@@ -50,6 +46,7 @@ class DriveViewModel(
     private val settings: SettingsStore,
     private val gate: RerouteGate,
     private val autosaveEveryMs: Long = 30_000,
+    private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(DriveUiState())
@@ -68,16 +65,17 @@ class DriveViewModel(
     private var arrivedSpoken = false
     private var quietJob: Job? = null
     private var quietSeconds = 0
+    private var lastGesture: Long? = null
+    private var lastSavedAtMs: Long? = null
+    private var demoDrive = false
 
     init {
         viewModelScope.launch { settings.settings.collect { current = it } }
         viewModelScope.launch { media.state.collect { m -> _ui.update { it.copy(media = m) } } }
     }
 
-    /** True while a drive is in progress (false again after the process was killed and restored). */
     val isRunning: Boolean get() = driveJob?.isActive == true
 
-    /** Begin a drive. With no [destination] it just shows speed, trip and miles. */
     fun start(destination: Place?) {
         if (driveJob?.isActive == true) return
         this.destination = destination
@@ -85,10 +83,12 @@ class DriveViewModel(
         arrivedSpoken = false
         routeRequested = false
         lastFix = null
+        lastSavedAtMs = null
         lastSnapshot = TripSnapshot(0.0, 0, null)
         tracker.reset()
         _ui.update { DriveUiState(destination = destination, message = DriveMessage.NO_FIX, media = it.media) }
         quietSeconds = 0
+        lastGesture = null
         quietJob?.cancel()
         quietJob = viewModelScope.launch {
             while (true) {
@@ -97,27 +97,30 @@ class DriveViewModel(
                 if (quietSeconds >= GPS_QUIET_LIMIT_S && _ui.value.hasFix && !_ui.value.gpsLost) {
                     _ui.update { it.copy(gpsLost = true) }
                 }
+                if (!_ui.value.following && shouldFollow(lastGesture, now())) {
+                    lastGesture = null
+                    _ui.update { it.copy(following = true) }
+                }
             }
         }
         driveJob = viewModelScope.launch {
-            // Read the saved settings now, so the first fixes already use the right units, speed alert and demo mode.
-            current = settings.settings.first().also { s -> _ui.update { it.copy(demo = s.demo) } }
+            current = settings.settings.first().also { s ->
+                demoDrive = s.demo
+                _ui.update { it.copy(demo = s.demo) }
+            }
             lifetimeAtStart = tripStore.lifetimeMeters.first()
+            _ui.update { it.copy(lifetimeMeters = lifetimeAtStart) }
             autosaver = autosave(tripStore, { lastSnapshot }, autosaveEveryMs)
             try {
                 location.fixes().collect { onFix(it) }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: SecurityException) {
                 _ui.update { it.copy(message = DriveMessage.NO_LOCATION_PERMISSION) }
-            } catch (e: Exception) {
-                // e.g. a device (many car boxes) with no GPS provider
+            } catch (e: IllegalArgumentException) {
                 _ui.update { it.copy(message = DriveMessage.NO_GPS) }
             }
         }
     }
 
-    /** Stop the drive, credit the miles and save the trip. */
     fun endDrive() {
         val job = driveJob ?: return
         driveJob = null
@@ -125,6 +128,7 @@ class DriveViewModel(
         routeJob?.cancel()
         job.cancel()
         viewModelScope.launch {
+            lastFix?.takeUnless { demoDrive }?.let { tripStore.saveLastPosition(LatLon(it.lat, it.lon)) }
             autosaver?.flush()
             autosaver?.cancel()
             autosaver = null
@@ -138,12 +142,45 @@ class DriveViewModel(
 
     fun setPanel(panel: DrivePanel) = _ui.update { it.copy(panel = panel) }
 
-    fun zoomIn() = _ui.update { it.copy(zoom = adjustZoom(it.zoom, +1.0)) }
-    fun zoomOut() = _ui.update { it.copy(zoom = adjustZoom(it.zoom, -1.0)) }
-    fun toggleHeadingUp() = _ui.update { it.copy(headingUp = !it.headingUp) }
-    fun toggleTilt() = _ui.update { it.copy(tilted = !it.tilted) }
+    fun zoomIn() = resumeFollowing { it.copy(zoom = adjustZoom(it.zoom, +1.0)) }
+    fun zoomOut() = resumeFollowing { it.copy(zoom = adjustZoom(it.zoom, -1.0)) }
+    fun toggleHeadingUp() = resumeFollowing { it.copy(headingUp = !it.headingUp) }
+    fun toggleTilt() = resumeFollowing { it.copy(tilted = !it.tilted) }
 
-    /** Ask for the route again after a failure. */
+    // The camera only moves while following, so a map button has to resume it to take effect.
+    private fun resumeFollowing(change: (DriveUiState) -> DriveUiState) {
+        lastGesture = null
+        _ui.update { change(it).copy(following = true) }
+    }
+
+    fun onUserPan() {
+        lastGesture = now()
+        _ui.update { it.copy(following = false) }
+    }
+
+    fun recenter() {
+        lastGesture = null
+        _ui.update { it.copy(following = true) }
+    }
+
+    fun changeDestination(place: Place) {
+        destination = place
+        engine = null
+        arrivedSpoken = false
+        routeJob?.cancel()
+        _ui.update {
+            val message = if (it.message in ROUTE_MESSAGES) null else it.message
+            it.copy(destination = place, route = null, guidance = null, message = message)
+        }
+        val fix = lastFix
+        if (fix != null) {
+            routeRequested = true
+            requestRoute(LatLon(fix.lat, fix.lon), place)
+        } else {
+            routeRequested = false
+        }
+    }
+
     fun retryRoute() {
         val dest = destination ?: return
         val from = _ui.value.position ?: return
@@ -166,6 +203,12 @@ class DriveViewModel(
         val position = LatLon(fix.lat, fix.lon)
         val guidance = engine?.onFix(fix)?.also { handleGuidance(it, position) }
         quietSeconds = 0
+        val savedAt = lastSavedAtMs
+        // The scripted demo route must not replace the real last position.
+        if (!demoDrive && (savedAt == null || fix.timeMs - savedAt >= POSITION_SAVE_EVERY_MS)) {
+            lastSavedAtMs = fix.timeMs
+            viewModelScope.launch { tripStore.saveLastPosition(position) }
+        }
         val speed = mpsToSpeed(fix.speedMps, current.units)
         _ui.update {
             it.copy(
@@ -210,8 +253,8 @@ class DriveViewModel(
                 is RouteResult.Ok -> {
                     val newEngine = GuidanceEngine(result.route)
                     engine = newEngine
+                    // The route can arrive when a turn is already close. Run guidance now so it is still announced.
                     val guidance = lastFix?.let { newEngine.onFix(it) }
-                    // The route can arrive after the car is already close to a turn: don't swallow that announcement.
                     if (guidance != null) handleGuidance(guidance, from)
                     _ui.update {
                         it.copy(
@@ -235,6 +278,7 @@ class DriveViewModel(
     }
 
     private companion object {
+        const val POSITION_SAVE_EVERY_MS = 30_000L
         val ROUTE_MESSAGES = setOf(
             DriveMessage.NO_KEY, DriveMessage.BAD_KEY, DriveMessage.RATE_LIMITED,
             DriveMessage.NO_ROUTE, DriveMessage.NO_INTERNET,

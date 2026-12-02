@@ -7,10 +7,6 @@ enum class ManeuverType {
     STRAIGHT, ROUNDABOUT, U_TURN, ARRIVE, OTHER,
 }
 
-/**
- * One instruction. [pointIndex] is where on [Route.points] the maneuver happens;
- * [distanceM] is the length of the road that follows it until the next maneuver.
- */
 data class Maneuver(
     val type: ManeuverType,
     val instruction: String,

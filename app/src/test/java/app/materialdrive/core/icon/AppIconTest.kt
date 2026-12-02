@@ -30,7 +30,10 @@ class AppIconTest {
 
     @Test
     fun an_explicitly_enabled_alias_wins() {
-        assertEquals(AppIcon.ROSE, AppIcon.active { if (it == AppIcon.ROSE) true else if (it == AppIcon.LAVENDER) false else null })
+        assertEquals(
+            AppIcon.ROSE,
+            AppIcon.active { if (it == AppIcon.ROSE) true else if (it == AppIcon.LAVENDER) false else null },
+        )
     }
 
     @Test

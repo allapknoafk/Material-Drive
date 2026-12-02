@@ -12,10 +12,8 @@ interface Voice {
     fun shutdown()
 }
 
-/** Spoken when the guidance engine reports arrival. */
 const val ARRIVED_TEXT = "You have arrived"
 
-/** Android's built-in text-to-speech. Silently does nothing if the engine is missing or not ready. */
 class TtsVoice(context: Context) : Voice {
     private var tts: TextToSpeech? = null
     private var ready = false
@@ -40,14 +38,15 @@ class TtsVoice(context: Context) : Voice {
     }
 }
 
-/** What to say for this guidance state, or null when nothing should be said. */
 fun promptText(state: GuidanceState, units: UnitSystem): String? {
     val next = state.next ?: return null
     return when (state.announcement) {
         Announcement.NONE -> null
         Announcement.NEAR -> next.instruction
-        Announcement.FAR ->
-            "In ${spokenDistance(state.distanceToNextM, units)}, ${next.instruction.replaceFirstChar { it.lowercase() }}"
+        Announcement.FAR -> {
+            val instruction = next.instruction.replaceFirstChar { it.lowercase() }
+            "In ${spokenDistance(state.distanceToNextM, units)}, $instruction"
+        }
     }
 }
 

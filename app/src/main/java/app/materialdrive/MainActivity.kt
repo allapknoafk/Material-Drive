@@ -20,7 +20,10 @@ class MainActivity : ComponentActivity() {
     private val homeVm: HomeViewModel by viewModels {
         viewModelFactory {
             initializer {
-                HomeViewModel(container.geocoder, container.location, container.tripStore, container.media, container.settings)
+                HomeViewModel(
+                    container.geocoder, container.location, container.tripStore, container.media, container.settings,
+                    container.places, container.reviews,
+                )
             }
         }
     }
@@ -48,7 +51,6 @@ class MainActivity : ComponentActivity() {
         setContent { AppRoot(container, homeVm, driveVm) }
     }
 
-    // Music sessions are only watched while the app is visible; resuming also picks up a freshly granted access.
     override fun onResume() {
         super.onResume()
         container.media.start()

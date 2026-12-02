@@ -7,18 +7,13 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** Haptics: short buzzes for presses and for the ripple. */
 interface HapticFeel {
-    /** A light tick when a button goes down. */
     fun tick()
 
-    /** A small click when a button comes back up. */
     fun click()
 
-    /** A soft buzz that fades away, in time with the screen ripple. */
     fun ripple()
 
-    /** Two firm pulses: something needs attention. */
     fun warn()
 }
 
@@ -29,10 +24,7 @@ object NoHaptics : HapticFeel {
     override fun warn() = Unit
 }
 
-/**
- * Buzzes the phone's vibration motor directly (so it works even if the system's "touch feedback" is off).
- * Turn them all off with [enabled] (the Haptics setting).
- */
+// Drives the vibrator directly so it works even with the system's touch feedback off.
 class Haptics(context: Context) : HapticFeel {
     @Volatile var enabled: Boolean = true
 
@@ -77,5 +69,4 @@ class Haptics(context: Context) : HapticFeel {
 
 val LocalHaptics = staticCompositionLocalOf<HapticFeel> { NoHaptics }
 
-/** The Animated mode setting, for small pieces (like button jiggles) that should obey it. */
 val LocalAnimated = staticCompositionLocalOf { true }

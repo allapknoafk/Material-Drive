@@ -1,15 +1,18 @@
 package app.materialdrive.ui.drive
 
+import androidx.lifecycle.viewModelScope
 import app.materialdrive.core.map.DEFAULT_ZOOM
 import app.materialdrive.core.map.MAX_ZOOM
 import app.materialdrive.core.map.MIN_ZOOM
 import app.materialdrive.core.nav.ARRIVED_TEXT
-import app.materialdrive.core.trip.LocationFix
+import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.ManeuverType
+import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RerouteGate
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.nav.RouteResult
 import app.materialdrive.core.settings.Settings
+import app.materialdrive.core.trip.LocationFix
 import app.materialdrive.core.trip.TripTracker
 import app.materialdrive.fakes.FakeLocationSource
 import app.materialdrive.fakes.FakeMedia
@@ -17,12 +20,11 @@ import app.materialdrive.fakes.FakeRoutingClient
 import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.FakeVoice
-import app.materialdrive.fakes.ThrowingLocationSource
 import app.materialdrive.fakes.TestRoute
-import androidx.lifecycle.viewModelScope
+import app.materialdrive.fakes.ThrowingLocationSource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -64,7 +66,7 @@ class DriveViewModelTest {
         val vm = DriveViewModel(
             location = location, tracker = TripTracker(), tripStore = trips, routing = routing,
             voice = voice, media = media, settings = settingsStore,
-            gate = RerouteGate(now = { now }), autosaveEveryMs = 30_000,
+            gate = RerouteGate(now = { now }), autosaveEveryMs = 30_000, now = { now },
         )
         val ui get() = vm.ui.value
         init { rigs += this }
@@ -232,6 +234,35 @@ class DriveViewModelTest {
     }
 
     @Test
+    fun the_position_is_saved_every_30_seconds_and_at_the_end() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(100.0, 10_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(300.0, 31_000)); runCurrent()
+        assertEquals(2, r.trips.positionSaves)
+        r.vm.endDrive(); runCurrent()
+        assertEquals(3, r.trips.positionSaves)
+    }
+
+    @Test
+    fun a_demo_drive_does_not_save_its_position() = drive {
+        val r = Rig(settings = Settings(demo = true))
+        r.vm.start(null); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(300.0, 31_000)); runCurrent()
+        r.vm.endDrive(); runCurrent()
+        assertEquals(0, r.trips.positionSaves)
+    }
+
+    @Test
+    fun miles_shows_the_stored_lifetime_before_the_first_fix() = drive {
+        val r = Rig(startingLifetimeM = 5000.0)
+        r.vm.start(null); runCurrent()
+        assertEquals(5000.0, r.ui.lifetimeMeters, 0.0)
+    }
+
+    @Test
     fun miles_shows_lifetime_at_start_plus_current_trip() = drive {
         val r = Rig(startingLifetimeM = 5000.0)
         r.vm.start(null); runCurrent()
@@ -297,6 +328,44 @@ class DriveViewModelTest {
         assertEquals(DriveMessage.NO_GPS, vm.ui.value.message)
         assertFalse(vm.ui.value.hasFix)
         vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun panning_stops_following_and_recenter_resumes() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        assertTrue(r.ui.following)
+        r.vm.onUserPan()
+        assertFalse(r.ui.following)
+        r.vm.recenter()
+        assertTrue(r.ui.following)
+    }
+
+    @Test
+    fun a_map_button_while_panned_resumes_following_with_the_new_value() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.onUserPan()
+        r.vm.zoomIn()
+        assertTrue(r.ui.following)
+        assertEquals(DEFAULT_ZOOM + 1, r.ui.zoom, 1e-9)
+        r.vm.onUserPan()
+        r.vm.toggleTilt()
+        assertTrue(r.ui.following)
+        assertTrue(r.ui.tilted)
+    }
+
+    @Test
+    fun following_resumes_15_seconds_after_the_last_pan() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.onUserPan()
+        r.now = 14_000
+        advanceTimeBy(14_000); runCurrent()
+        assertFalse(r.ui.following)
+        r.now = 15_000
+        advanceTimeBy(1_000); runCurrent()
+        assertTrue(r.ui.following)
     }
 
     @Test
@@ -497,5 +566,54 @@ class DriveViewModelTest {
         r.vm.start(null); runCurrent()
         r.location.emit(TestRoute.fixAt(0.0, 0, speedMps = 40f)); runCurrent()
         assertFalse(r.ui.dangerSpeed)
+    }
+
+    private val bakery = Place("Bakery", LatLon(0.002, 0.003))
+
+    @Test
+    fun changing_destination_mid_drive_reroutes_and_keeps_the_trip() = drive {
+        val r = Rig()
+        r.vm.start(TestRoute.destination); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(100.0, 7000)); runCurrent()
+        assertNotNull(r.ui.guidance)
+        val trip = r.ui.trip.distanceM
+        val last = r.ui.position
+
+        r.vm.changeDestination(bakery)
+        assertEquals(bakery, r.ui.destination)
+        assertNull(r.ui.route)
+        assertNull(r.ui.guidance)
+
+        runCurrent()
+        assertEquals(2, r.routing.calls)
+        assertEquals(last to bakery.at, r.routing.requests.last())
+        assertNotNull(r.ui.route)
+        assertEquals(trip, r.ui.trip.distanceM, 0.0)
+    }
+
+    @Test
+    fun changing_destination_before_a_fix_routes_on_the_first_fix() = drive {
+        val r = Rig()
+        r.vm.start(null); runCurrent()
+        r.vm.changeDestination(bakery); runCurrent()
+        assertEquals(0, r.routing.calls)
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        assertEquals(1, r.routing.calls)
+        assertEquals(bakery.at, r.routing.requests.last().second)
+    }
+
+    @Test
+    fun a_new_destination_is_announced_on_arrival_again() = drive {
+        val r = Rig()
+        r.vm.start(TestRoute.destination); runCurrent()
+        r.location.emit(TestRoute.fixAt(0.0, 0)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1480.0, 100_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1485.0, 101_000)); runCurrent()
+        assertEquals(1, r.voice.spoken.count { it == ARRIVED_TEXT })
+        r.vm.changeDestination(TestRoute.destination.copy(name = "Oak Avenue again")); runCurrent()
+        r.location.emit(TestRoute.fixAt(1488.0, 102_000)); runCurrent()
+        r.location.emit(TestRoute.fixAt(1490.0, 103_000)); runCurrent()
+        assertEquals(2, r.voice.spoken.count { it == ARRIVED_TEXT })
     }
 }

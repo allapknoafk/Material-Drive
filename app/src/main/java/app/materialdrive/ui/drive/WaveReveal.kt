@@ -13,35 +13,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import app.materialdrive.ui.components.LocalHaptics
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import app.materialdrive.ui.components.LocalHaptics
 import kotlin.math.pow
 
-/** The ripple's strongest wave height, in dp. */
 const val RIPPLE_MAX_DP = 39f
 
-/** How long a screen takes to arrive. */
 const val REVEAL_MS = 1300
 
-/** Ripple strength for reveal [progress] 0..1: starts at [maxPx], fades out gradually, none by the end (or beyond). */
 fun waveAmplitude(progress: Float, maxPx: Float): Float {
     val rest = 1f - progress.coerceIn(0f, 1f)
     return maxPx * rest.pow(1.5f)
 }
 
-/** The screen starts see-through and is fully solid a little before the ripple finishes. */
 fun waveAlpha(progress: Float): Float = (progress * 1.6f).coerceIn(0f, 1f)
 
-/** The ripple travels across the screen as it settles. */
 fun wavePhase(progress: Float): Float = progress * 16f
 
-/** Wobble the pixels sideways and up and down with sine waves; [amp] is in pixels. */
 private const val WAVE_AGSL = """
 uniform shader content;
 uniform float2 size;
@@ -54,13 +48,13 @@ half4 main(float2 p) {
 }
 """
 
-/**
- * The "wavy, see-through" way a screen arrives: it fades in while its picture ripples like water, and the
- * ripple relaxes until the screen is flat and solid. [progress] runs 0 -> 1. The ripple needs Android 13+;
- * older versions get the fade and a small zoom only.
- */
+// The ripple needs Android 13+ (AGSL). Older versions just fade in.
 @Composable
-fun Modifier.waveReveal(solid: () -> Boolean = { false }, maxDp: Float = RIPPLE_MAX_DP, progress: () -> Float): Modifier {
+fun Modifier.waveReveal(
+    solid: () -> Boolean = { false },
+    maxDp: Float = RIPPLE_MAX_DP,
+    progress: () -> Float,
+): Modifier {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return waveRevealAgsl(solid, maxDp, progress)
     return graphicsLayer {
         val p = progress()
@@ -95,16 +89,8 @@ private fun Modifier.waveRevealAgsl(solid: () -> Boolean, maxDp: Float, progress
     }
 }
 
-/** Only entering the full-screen map ripples; the music and compact layouts just switch. */
 fun shouldRipplePanel(from: DrivePanel, to: DrivePanel): Boolean = from != to && to == DrivePanel.MAP
 
-/**
- * A box whose content arrives with the see-through ripple, once at the start (unless [skipFirst]) and again
- * when [key] changes (a different screen or layout) if [plays] says that change deserves it; [solid] keeps
- * a change from fading in see-through (the ripple still plays). [maxDp], [durationMs] and [warn] make a
- * smaller, quicker ripple with a firmer buzz, used to flag a warning. With [animated]
- * off nothing ripples.
- */
 @Composable
 fun <K> RippleBox(
     key: K,

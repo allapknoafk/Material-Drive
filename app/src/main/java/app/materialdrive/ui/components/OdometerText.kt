@@ -19,11 +19,6 @@ import androidx.compose.ui.unit.IntOffset
 import app.materialdrive.core.units.odometerDigits
 import app.materialdrive.ui.theme.DriveMotion
 
-/**
- * A number whose digits tick like an odometer: only the digits that change roll, up when they grow
- * and down when they shrink, settling with a small spring. With [animated] off, digits swap instantly.
- * A null [value] (no speed from the GPS) shows a dash.
- */
 @Composable
 fun OdometerText(
     value: Int?,
@@ -39,8 +34,7 @@ fun OdometerText(
     val digits = odometerDigits(value)
     Row(modifier) {
         digits.forEachIndexed { index, digit ->
-            // Keyed by place counted from the right, so the ones digit keeps its animation state
-            // when the number gains a digit (99 -> 100).
+            // Keyed from the right so the ones digit keeps its state when the number grows (99 -> 100).
             key(digits.size - index) { Digit(digit, animated, style, color) }
         }
     }

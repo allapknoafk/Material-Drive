@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <queries>
+        <package android:name="app.organicmaps" />
+        <package android:name="app.comaps.fdroid" />
+        <package android:name="app.comaps.google" />
+        <package android:name="app.comaps" />
+        <package android:name="net.osmand.plus" />
+        <package android:name="net.osmand" />
+        <package android:name="com.google.android.apps.maps" />
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -17,12 +24,13 @@
         android:icon="@mipmap/ic_launcher_lavender"
         android:roundIcon="@mipmap/ic_launcher_lavender"
         android:label="Material Drive"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.MaterialDrive">
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
-        <!-- Launcher icons, one per color; Settings -> App icon enables one and disables the rest. -->
+        <!-- One launcher alias per icon color; Settings enables one at a time. -->
         <activity-alias
             android:name=".IconLavender"
             android:enabled="true"

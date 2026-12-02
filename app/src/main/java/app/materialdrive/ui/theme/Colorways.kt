@@ -6,20 +6,14 @@ import androidx.compose.ui.graphics.lerp
 import app.materialdrive.core.settings.Colorway
 import app.materialdrive.core.settings.ContrastLevel
 
-/** The color scheme for a colorway; see [paletteFor] for how each one is built. */
 fun schemeFor(
     colorway: Colorway,
     dark: Boolean,
     amoled: Boolean = false,
     contrast: ContrastLevel = ContrastLevel.STANDARD,
     systemHue: Double? = null,
-): ColorScheme = paletteFor(colorway, dark, amoled, contrast, systemHue).scheme
+): ColorScheme = paletteFor(colorway, dark = dark, amoled = amoled, contrast = contrast, systemHue = systemHue).scheme
 
-/**
- * Pure-black backgrounds for the Mono theme on AMOLED/OLED screens (black pixels are switched off). Cards keep their
- * relative order but are pulled darker so they still stand out against the black. The colored themes use their
- * own AMOLED card numbers instead.
- */
 fun ColorScheme.toAmoled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
@@ -32,7 +26,6 @@ fun ColorScheme.toAmoled(): ColorScheme = copy(
     surfaceBright = lerp(surfaceBright, Color.Black, 0.2f),
 )
 
-/** The color shown in the Settings swatch for a colorway. */
 fun swatchFor(colorway: Colorway, dark: Boolean, systemHue: Double? = null): Color = when {
     colorway == Colorway.WALLPAPER && systemHue == null -> Color(0xFF8E8E93)
     else -> schemeFor(colorway, dark, contrast = contrastFor(colorway), systemHue = systemHue).primary

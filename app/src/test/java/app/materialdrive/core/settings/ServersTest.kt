@@ -27,7 +27,11 @@ class ServersTest {
 
     @Test
     fun http_and_junk_fall_back_to_the_built_in_servers() {
-        val s = Settings(routingServer = "http://ors.example.org", searchServer = "not a url", mapStyleLight = "ftp://x")
+        val s = Settings(
+            routingServer = "http://ors.example.org",
+            searchServer = "not a url",
+            mapStyleLight = "ftp://x",
+        )
         assertEquals(Servers.ROUTING, Servers.routing(s))
         assertEquals(Servers.SEARCH, Servers.search(s))
         assertEquals(Servers.MAP_STYLE_LIGHT, Servers.mapStyleLight(s))
@@ -43,5 +47,16 @@ class ServersTest {
         assertEquals(light, Servers.mapStyleDark(Settings(mapStyleLight = light)))
         val dark = "https://tiles.example.org/dark.json"
         assertEquals(dark, Servers.mapStyleDark(Settings(mapStyleLight = light, mapStyleDark = dark)))
+    }
+
+    @Test
+    fun places_and_reviews_use_custom_https_addresses_or_the_built_in_ones() {
+        assertEquals(Servers.PLACES, Servers.places(Settings()))
+        assertEquals(
+            "https://op.example.org/api/interpreter",
+            Servers.places(Settings(placesServer = "https://op.example.org/api/interpreter/")),
+        )
+        assertEquals(Servers.REVIEWS, Servers.reviews(Settings()))
+        assertEquals(Servers.REVIEWS, Servers.reviews(Settings(reviewsServer = "http://insecure.example.org")))
     }
 }

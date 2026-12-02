@@ -87,7 +87,8 @@ class OrsRoutingClientTest {
     @Test
     fun http_401_and_403_return_BAD_KEY() = runTest {
         for (code in listOf(401, 403)) {
-            val result = client { it.respond(code, """{"error":"Access to this API has been disallowed"}""") }.route(from, to)
+            val body = """{"error":"Access to this API has been disallowed"}"""
+            val result = client { it.respond(code, body) }.route(from, to)
             assertEquals("code $code", RouteResult.Failure(RouteFailure.BAD_KEY), result)
         }
     }
@@ -100,9 +101,11 @@ class OrsRoutingClientTest {
 
     @Test
     fun route_not_found_returns_NO_ROUTE() = runTest {
-        val notFound = client { it.respond(404, """{"error":{"code":2010,"message":"Could not find routable point"}}""") }.route(from, to)
+        val notFoundBody = """{"error":{"code":2010,"message":"Could not find routable point"}}"""
+        val notFound = client { it.respond(404, notFoundBody) }.route(from, to)
         assertEquals(RouteResult.Failure(RouteFailure.NO_ROUTE), notFound)
-        val noRoute = client { it.respond(400, """{"error":{"code":2009,"message":"Route could not be found"}}""") }.route(from, to)
+        val noRouteBody = """{"error":{"code":2009,"message":"Route could not be found"}}"""
+        val noRoute = client { it.respond(400, noRouteBody) }.route(from, to)
         assertEquals(RouteResult.Failure(RouteFailure.NO_ROUTE), noRoute)
     }
 

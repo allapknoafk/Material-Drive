@@ -21,7 +21,6 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** A scalloped "cookie": a circle whose edge ripples [lobes] times, like the map marker and the Material 3 Expressive cookie shape. */
 class CookieShape(private val lobes: Int = 9, private val depth: Float = 0.06f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val cx = size.width / 2f
@@ -41,7 +40,6 @@ class CookieShape(private val lobes: Int = 9, private val depth: Float = 0.06f) 
     }
 }
 
-/** The time in a cookie-shaped badge: "7:42" big, the AM / PM mark small under it. [time] is the "h:mm a" text. */
 @Composable
 fun ClockCookie(time: String, modifier: Modifier = Modifier) {
     val hourMinute = time.substringBefore(' ')
@@ -52,8 +50,16 @@ fun ClockCookie(time: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-            Text(hourMinute, style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        ) {
+            Text(
+                hourMinute,
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 38.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
             if (mark.isNotEmpty()) Text(mark, style = MaterialTheme.typography.titleMedium)
         }
     }

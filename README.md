@@ -1,114 +1,86 @@
 # Material Drive
 
+A driving dashboard with turn-by-turn navigation for Android, built without Google services. Live speed, trip info, a map, directions and music controls on one screen. It runs on an Android car box with a rotary knob, or on a phone.
 
-A Material 3 driving dashboard for Android that works without google. It features live speed, trip info, a map with turn-by-turn navigation, and music controls. It was designed to run on an android car box controlled with a rotary knob, or by itself on a phone. It works on touch screen units-- but you should refer to the known limits section if that is the case.
+![Drive mode on a car screen](fastlane/metadata/android/en-US/images/phoneScreenshots/4.png)
 
-# Purpose
+## Why I made it
 
+I wanted a real navigation dashboard for my car that didn't depend on Google. So I took Google's own design system and made a de-Googled navigation app with it. There are no Google services or Google APIs in the code, and nothing it does goes through Google's servers. The maps, search and directions all come from OpenStreetMap-based services.
 
-I developed material drive because I wanted a fully functional navigation system dashboard that worked without google services. So, I took google's own design system, and made a de-googled navigation app. At the same time, I wanted to make it accessible to those who appreciate convenience over the challenge of not using google, so the option for google maps is included. 
+If you'd rather finish a trip in another app, the destination can be handed off to Organic Maps, CoMaps, OsmAnd, Google Maps or any other map app you have installed. That's a standard `geo:` link, and it only happens when you tap it.
 
+## Features
 
+- **Two styles:** Expressive, the original, and Modern, a calmer look with a full-screen map and floating cards. Both come in light, dark or AMOLED black.
+- **Home:** speed, trip, lifetime miles and destination search, plus a button to open the destination in Organic Maps, CoMaps, OsmAnd, Google Maps or any other map app.
+- **Nearby:** restaurants, cafés, fast food, gas and parking around you, with opening hours, a search filter and reviews.
+- **Drive mode:** compact, music and full-screen map layouts, in landscape or upright on a phone. A wavy speed ring that moves faster as you do, and a map that turns with you, with a tilted 3D view. You can search for a new destination without ending the drive.
+- **Map:** pan around freely and tap recenter to follow the car again. The location marker can be a cookie, a car or an arrow.
+- **Navigation:** turn-by-turn with voice prompts, a look one step ahead, and automatic rerouting.
+- **Music:** play, pause, skip, progress and album art from whatever is playing.
+- **Warnings:** optional speed alert, a notice when GPS drops out, and a turn banner that stands out as the turn gets close.
+- **Look:** Mono, Ocean, Forest, Sunset, Rose or your wallpaper's color in Expressive. Animations and haptics can be turned off.
 
-![The Home screen in Mono, Ocean, Forest, Sunset and Rose](docs/screenshots/colorways.png)
-The Home screen colors: Mono, Ocean, Forest, Sunset and Rose.
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="49%"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="49%">
 
-![Light mode in Ocean, Forest, Sunset and Rose](docs/screenshots/colorways-light.png)
-Light mode: Ocean, Forest, Sunset and Rose.
+## Privacy
 
-![Drive mode: the compact and music layouts, in dark and light](docs/screenshots/layouts.png)
-Drive mode: Pictured is the compact layout and the music layout. These were taken indoors with no GPS fix yet, so the speed shows a dash, the GPS notice is showing, and no music is playing.
+There's no account, no ads, no analytics, no crash reporting and no tracking. The app doesn't use Google Play services, Firebase, the Google Maps SDK or any Google API. Location comes from Android's own `LocationManager`.
 
-<img src="docs/screenshots/settings.png" alt="Settings: dark and AMOLED modes, haptics, units and speed alert" width="360">
-Settings screen
+Settings, trips and lifetime miles stay on the device, and Android backup is turned off for the app. Your openrouteservice key is only ever sent to the routing server.
 
-## What it does
+The app makes five kinds of network requests, and you can point each one at your own server in Settings:
 
+| What | Default service | What it sees |
+| --- | --- | --- |
+| Map tiles | OpenFreeMap | The map area on screen |
+| Search | Nominatim (OpenStreetMap) | The text you search, only when you press search |
+| Directions | openrouteservice | Your start point and destination, and reroutes during a drive |
+| Nearby places | Overpass API (OpenStreetMap) | The area around you, only when you tap a category |
+| Reviews | Mangrove Reviews | The place you're looking at, only when you tap Reviews |
 
-- **Home:** Shows speed, trip, lifetime miles, and a destination search. It has a button to link you to another map app.
-  
-- **Drive mode:** It has a compact view, a music view and a full-screen map view. A wavy speed ring moves faster as you do, with odometer style digits in the middle. The map is automatically directional facing, with a button for a tilted 3D view.
-  
-- **Music:** The app reads the active media session. It includes play, pause, skip, and a progress bar. It shows the album art when connected to a music source.
-  
-- **Warnings:** You can enable an optional speed alert. There is a notice when the GPS goes quiet. The turn banner stands out as the turn gets close. Each includes a slight screen shake.
-  
-- **Look and feel:** Colorways (Mono, Ocean, Forest, Sunset, Rose, and Wallpaper). Options for dark mode, and AMOLED. Animation mode includes a spring motion, button jiggle, and haptics. Animations can be switched off.
+Like any web request, each of these also sees your IP address. When a place has no reviews, **Search the web for reviews** opens a DuckDuckGo search in your browser.
 
+The app asks for location (speed, trip distance and navigation), internet (the five services above) and vibration (haptics). It can see which of Organic Maps, CoMaps, OsmAnd and Google Maps are installed, so the hand-off opens the one you picked. Notification access is optional: it lets the app control the music app that's playing. The listener ignores notifications; Android just requires this access to read media sessions.
 
-## Status
+Voice prompts use whatever text-to-speech engine is set on your phone. On many phones that's Google's, so pick another engine in Android's settings if you want to avoid it there too.
 
+The UI is built with Jetpack Compose and Material 3. These are open-source (Apache 2.0) libraries written by Google that run on the device; they aren't Google services and make no network calls. Everything else is Kotlin, OkHttp and MapLibre. The full list is in [NOTICE](NOTICE).
 
-Tested on a Galaxy S26 ultra running Android 17 (GPS, map, routing, music, layouts, colors, knob keys) and by 200+ unit tests covering guidance, rerouting, warnings, and trip tracking.
-
-
-## Build
-
-
-Open the project in Android Studio, or run:
-
-```sh
-./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest
-```
-
-Needs JDK 17+ and the Android SDK with platform 36.
-
-On arm64 Linux (my setup), run `source tools/env.sh` first. It uses a local toolchain in `toolchain/` (gitignored, not in the repo): JDK 21, Gradle 8.13, Android platforms 35 and 36, build-tools 35.0.0, and an arm64 `aapt2`.
-The machine is aarch64 and AGP's Maven `aapt2` is x86-64 only, so `tools/env.sh` points `android.aapt2FromMavenOverride` at `toolchain/aapt2/aapt2`, a wrapper that runs a third-party arm64 build (Commit451/android-arm-build-tools `platform-tools-35.0.1`, SHA-256 `c57d02d2…8cf0`, checked against the release's `SHA256SUMS`) inside a bubblewrap sandbox: read-only system, no network, writable project and `/tmp` only.
-
-
-## Versions
-
-
-AGP 8.11.1, Kotlin 2.2.0, Compose BOM 2025.09.00 with `material3` pinned to 1.4.0 (the BOM alone resolves 1.3.2), `compileSdk 36`, `targetSdk 35`, `minSdk 26`.
-
-The Material 3 Expressive APIs are internal in `material3` 1.4.0, and 1.5.0-beta02 needs AGP 9.1+ and Compose 1.12. The expressive behaviors are therefore built by hand on stable APIs: spring motion (`ui/theme/Theme.kt`), the button press jiggle (`ui/components/Jiggle.kt`), the button press shape-morph (`ui/components/DriveButton.kt`), the wavy speed ring (`ui/components/SpeedGauge.kt`) and the odometer digits (`ui/components/OdometerText.kt`).
-
-
-## Colors
-
-
-The themes are built from hand-tuned recipes (`ui/theme/Palette.kt`): Done in the HCT color space.
-
-
-## Using it
-
+## Getting started
 
 1. Download the APK from [Releases](../../releases) and install it.
-2. Settings: paste a free openrouteservice key (openrouteservice.org) to get directions. Without one, drive mode still shows speed, trip and miles.
-3. Settings: tap **Grant access** once so Material Drive can control the music app that is playing (Android's Notification access).
-4. **Material Drive** on the Home screen starts Drive mode with no destination. Search a destination, pick a result, then **drive in style** for turn-by-turn.
+2. In Settings, paste a free [openrouteservice](https://openrouteservice.org) key to get directions. Without one, Drive mode still shows speed, trip and miles.
+3. In Settings, tap **Grant access** if you want music controls.
+4. Tap **Drive** on Home to just drive. To go somewhere, search and pick a place, and the button becomes **Drive · place name**.
 
-
-## Services and data
-
-
-The app needs a connection for the map, search and routing. It uses public services within their limits:
-
-- **Map tiles:** OpenFreeMap, with data from OpenStreetMap contributors (ODbL) in the OpenMapTiles schema. The attribution is shown on every map.
-- **Search:** Nominatim, at most one request per second and only on submit.
-- **Routing:** openrouteservice with your own free key (2,000 directions a day, 40 a minute). The app limits its own reroutes to protect that quota.
-
+There's also a Demo drive in Settings that replays a scripted trip, for trying the app indoors.
 
 ## Known limits
 
+- No traffic, speed limits or lane guidance.
+- On touch screen car units, the first knob press after touching the screen only highlights a control, and a second press selects it. Knob-only units aren't affected.
 
-- No traffic, speed limits, or lane guidance (although it shows you one step ahead which helps).
-- For touch screen units: After touching the screen, the first arrow-key press highlights the selection, and you have to confirm with a second touch. (a knob-only screen is not affected). Didn't develop it because it isn't my use case. 
+## Building
 
+```sh
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Needs JDK 17+ and the Android SDK with platform 36. Versions, building on arm64 Linux, release signing and how release builds are checked are in [docs/building.md](docs/building.md).
+
+Tested on a Galaxy S26 Ultra running Android 17, with unit tests for guidance, rerouting, warnings and trip tracking.
 
 ## Verify
 
-
-The release APK is signed with my key. Certificate SHA-256:
+Release APKs are signed with my key. Certificate SHA-256:
 
 ```
 dd:0f:89:01:0d:f5:62:48:ae:a2:54:24:eb:a0:21:94:65:b1:30:6f:40:9c:b4:48:53:49:e2:3c:c7:08:e9:98
 ```
 
-
 ## License
 
-
-Apache License 2.0, see `LICENSE`. Third-party software and data are listed in `NOTICE`.
+Apache License 2.0, see [LICENSE](LICENSE). Third-party software and data are listed in [NOTICE](NOTICE).

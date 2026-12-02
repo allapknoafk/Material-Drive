@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.session.MediaController as PlatformController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.SystemClock
@@ -17,10 +18,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import android.media.session.MediaController as PlatformController
 
 interface MediaController {
     val state: StateFlow<MediaState>
@@ -34,12 +37,13 @@ fun hasNotificationAccess(context: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
 fun openNotificationAccessSettings(context: Context) {
-    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
 }
 
 enum class MediaCommand { PLAY, PAUSE, NEXT, PREVIOUS }
 
-/** The media key for each button. Players such as Qobuz ignore transport controls but always obey media keys. */
+// Some players (Qobuz) ignore transport controls but always obey media keys.
 fun mediaKeyCode(command: MediaCommand): Int = when (command) {
     MediaCommand.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
     MediaCommand.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
@@ -47,7 +51,6 @@ fun mediaKeyCode(command: MediaCommand): Int = when (command) {
     MediaCommand.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
 }
 
-/** Controls whichever music app has the top active media session. Call [start] when visible, [stop] when not. */
 class SessionMediaController(context: Context) : MediaController {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(MediaSessionManager::class.java)
@@ -141,10 +144,27 @@ class SessionMediaController(context: Context) : MediaController {
     override fun next() = send(MediaCommand.NEXT)
     override fun previous() = send(MediaCommand.PREVIOUS)
 
-    /** A press and release of the media key, the same as a headset or steering-wheel button. */
     private fun send(command: MediaCommand) {
         val code = mediaKeyCode(command)
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
+}
+
+class SwitchingMediaController(
+    private val real: MediaController,
+    private val demo: MediaController,
+    private val isDemo: StateFlow<Boolean>,
+    scope: CoroutineScope,
+) : MediaController {
+    override val state: StateFlow<MediaState> =
+        combine(real.state, demo.state, isDemo) { r, d, demoOn -> if (demoOn) d else r }
+            .stateIn(scope, SharingStarted.Eagerly, if (isDemo.value) demo.state.value else real.state.value)
+
+    private fun target() = if (isDemo.value) demo else real
+
+    override fun play() = target().play()
+    override fun pause() = target().pause()
+    override fun next() = target().next()
+    override fun previous() = target().previous()
 }

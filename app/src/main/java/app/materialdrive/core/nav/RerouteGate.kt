@@ -1,9 +1,6 @@
 package app.materialdrive.core.nav
 
-/**
- * Limits automatic reroutes so a flaky GPS can't burn the routing quota:
- * at least [minIntervalMs] between granted requests and at most [maxPerHour] in any hour.
- */
+// Caps automatic reroutes so a flaky GPS cannot burn the routing quota.
 class RerouteGate(
     private val minIntervalMs: Long = 15_000,
     private val maxPerHour: Int = 20,

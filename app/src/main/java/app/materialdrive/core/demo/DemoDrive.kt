@@ -15,12 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-/**
- * A scripted drive for trying the app indoors and for screenshots: a real stretch of Highway 1 in Big Sur,
- * replayed at one GPS fix a second. It speeds up, holds a speed, goes over 80 mph for a while (so both speed
- * alert tiers fire), slows down, loses the GPS for 12 seconds, then cruises to a left turn and stops at the
- * destination. Nothing here talks to the real GPS or to any routing service.
- */
 object DemoDrive {
     private const val MPH_TO_MPS = 0.44704
     private const val BRAKE_MPS2 = 2.5
@@ -33,17 +27,17 @@ object DemoDrive {
         points = points,
         maneuvers = listOf(
             Maneuver(ManeuverType.DEPART, "Head south on Cabrillo Highway", "Cabrillo Highway", 0, DEMO_HIGHWAY_M),
-            Maneuver(ManeuverType.TURN_LEFT, "Turn left onto Coast Road", "Coast Road", DEMO_TURN_POINT, DEMO_TURN_ROAD_M),
+            Maneuver(
+                ManeuverType.TURN_LEFT, "Turn left onto Coast Road", "Coast Road", DEMO_TURN_POINT, DEMO_TURN_ROAD_M,
+            ),
             Maneuver(ManeuverType.ARRIVE, "Arrive at Bixby Creek Bridge", null, points.lastIndex, 0.0),
         ),
         distanceM = DEMO_TOTAL_M,
         durationS = DEMO_DURATION_S,
     )
 
-    /** Seconds (from the start) with no GPS fix: long enough for the "GPS lost" notice. */
     val dropout: IntRange = 110..121
 
-    /** Meters along the route at each meter-marker of the polyline. */
     private val along: DoubleArray = DoubleArray(points.size).also { a ->
         for (i in 1 until points.size) {
             a[i] = a[i - 1] + haversineMeters(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon)
@@ -59,11 +53,9 @@ object DemoDrive {
         else -> 50.0
     }
 
-    /** Distance traveled and speed (mph) at every second of the trip, until the car has stopped at the end. */
     private val distanceAt = ArrayList<Double>()
     private val mphAt = ArrayList<Double>()
 
-    /** Second at which the car has arrived and stopped. */
     val tripSeconds: Int
 
     init {
@@ -90,7 +82,6 @@ object DemoDrive {
 
     private fun metersAt(second: Int): Double = distanceAt.getOrElse(second.coerceAtLeast(0)) { length }
 
-    /** The fix for [second] of the trip, or null while the GPS is dropped. [startMs] is the clock time of second 0. */
     fun fixAt(second: Int, startMs: Long): LocationFix? {
         if (second in dropout) return null
         val d = metersAt(second).coerceIn(0.0, length)
@@ -110,7 +101,6 @@ object DemoDrive {
         )
     }
 
-    /** One fix a second in real time, forever (the car stays parked at the destination once it arrives). */
     fun fixes(): Flow<LocationFix> = flow {
         val start = System.currentTimeMillis()
         var second = 0

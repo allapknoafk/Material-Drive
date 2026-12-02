@@ -25,19 +25,21 @@ import app.materialdrive.core.units.shortDistance
 import app.materialdrive.ui.components.OdometerText
 import app.materialdrive.ui.components.WavyProgressBar
 import app.materialdrive.ui.theme.DriveMotion
+import app.materialdrive.ui.theme.Space
 import kotlin.math.ceil
 
-/**
- * How far along the drive is, next to the turn banner: the percentage (its color moves from the route
- * color to the main accent near the end), what is left, and a wavy line that fills with progress.
- */
 @Composable
-fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact: Boolean, modifier: Modifier = Modifier) {
+fun ProgressCard(
+    ui: DriveUiState,
+    units: UnitSystem,
+    animated: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val g = ui.guidance ?: return
     val progress = tripProgress(ui.trip.distanceM, g.remainingM) ?: return
     val color = progressColor(progress, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
 
-    // A small bounce at each quarter of the way.
     val pulse = rememberMilestonePulse(progress)
     val pop = remember { Animatable(1f) }
     LaunchedEffect(pulse) {
@@ -53,14 +55,14 @@ fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            Modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
+            Modifier.padding(horizontal = Space.m, vertical = if (compact) Space.s else Space.m),
             verticalArrangement = Arrangement.Center,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 OdometerText(
                     value = percentOf(progress),
                     animated = animated,
-                    style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                    style = with(MaterialTheme.typography) { if (compact) headlineMedium else displaySmall },
                     color = color,
                 )
                 Text(

@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Map apps the destination can be handed to. Package ids checked against F-Droid and Google Play listings. */
-enum class MapApp(val label: String, val packageName: String?) {
-    ORGANIC_MAPS("Organic Maps", "app.organicmaps"),
-    GOOGLE_MAPS("Google Maps", "com.google.android.apps.maps"),
-    ANY("Any map app", null),
+enum class MapApp(val label: String, val packages: List<String>) {
+    ORGANIC_MAPS("Organic Maps", listOf("app.organicmaps")),
+    COMAPS("CoMaps", listOf("app.comaps.fdroid", "app.comaps.google", "app.comaps")),
+    OSMAND("OsmAnd", listOf("net.osmand.plus", "net.osmand")),
+    GOOGLE_MAPS("Google Maps", listOf("com.google.android.apps.maps")),
+    ANY("Any map app", emptyList()),
 }
 
-/** Color themes. MONO is the hand-tuned default; WALLPAPER follows the system palette on Android 12+. */
 enum class Colorway(val label: String) {
     MONO("Mono"),
     OCEAN("Ocean"),
@@ -28,17 +28,26 @@ enum class Colorway(val label: String) {
     WALLPAPER("Wallpaper"),
 }
 
-/** What fills the left side of Drive mode. Tapping the speed ring always opens the full-screen stats. */
 enum class DriveView(val label: String) {
     MAP("Map"),
     PROGRESS("Progress"),
 }
 
-/** How strongly text and controls stand out from their background. The app uses High for the colored themes and Standard for Mono. */
 enum class ContrastLevel(val label: String) {
     STANDARD("Standard"),
     MEDIUM("Medium"),
     HIGH("High"),
+}
+
+enum class UiStyle(val label: String) {
+    EXPRESSIVE("Expressive"),
+    MODERN("Modern"),
+}
+
+enum class MarkerStyle(val label: String) {
+    COOKIE("Cookie"),
+    CAR("Car"),
+    ARROW("Arrow"),
 }
 
 data class Settings(
@@ -49,21 +58,19 @@ data class Settings(
     val dark: Boolean = true,
     val animated: Boolean = true,
     val colorway: Colorway = Colorway.MONO,
-    /** Pure-black backgrounds in dark mode (saves power on AMOLED/OLED screens). */
     val amoled: Boolean = false,
-    /** Short buzzes on presses and with the screen ripple. */
     val haptics: Boolean = true,
-    /** Speed at which the ring warns, in the chosen units; 0 is off. */
     val speedAlert: Int = 0,
-    /** Replay a scripted drive on Highway 1 instead of using the real GPS and routing. For trying the app indoors. */
     val demo: Boolean = false,
-    /** Map (default) or a progress view on the left of the compact Drive layout. */
     val driveView: DriveView = DriveView.MAP,
-    /** Custom server addresses; blank uses the built-in server (see [Servers]). */
     val routingServer: String = "",
     val searchServer: String = "",
     val mapStyleLight: String = "",
     val mapStyleDark: String = "",
+    val style: UiStyle = UiStyle.EXPRESSIVE,
+    val marker: MarkerStyle = MarkerStyle.COOKIE,
+    val placesServer: String = "",
+    val reviewsServer: String = "",
 )
 
 interface SettingsStore {
@@ -88,26 +95,34 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
     private val keySearchServer = stringPreferencesKey("search_server")
     private val keyMapStyleLight = stringPreferencesKey("map_style_light")
     private val keyMapStyleDark = stringPreferencesKey("map_style_dark")
+    private val keyStyle = stringPreferencesKey("ui_style")
+    private val keyMarker = stringPreferencesKey("marker")
+    private val keyPlacesServer = stringPreferencesKey("places_server")
+    private val keyReviewsServer = stringPreferencesKey("reviews_server")
 
     override val settings: Flow<Settings> = dataStore.data.map { p ->
         val d = Settings()
         Settings(
             orsKey = p[keyOrs] ?: d.orsKey,
-            units = p[keyUnits]?.let { runCatching { UnitSystem.valueOf(it) }.getOrNull() } ?: d.units,
+            units = enumOr(p[keyUnits], d.units),
             voice = p[keyVoice] ?: d.voice,
-            mapApp = p[keyMapApp]?.let { runCatching { MapApp.valueOf(it) }.getOrNull() } ?: d.mapApp,
+            mapApp = enumOr(p[keyMapApp], d.mapApp),
             dark = p[keyDark] ?: d.dark,
             animated = p[keyAnimated] ?: d.animated,
-            colorway = p[keyColorway]?.let { runCatching { Colorway.valueOf(it) }.getOrNull() } ?: d.colorway,
+            colorway = enumOr(p[keyColorway], d.colorway),
             amoled = p[keyAmoled] ?: d.amoled,
             haptics = p[keyHaptics] ?: d.haptics,
             speedAlert = p[keySpeedAlert] ?: d.speedAlert,
             demo = p[keyDemo] ?: d.demo,
-            driveView = p[keyDriveView]?.let { runCatching { DriveView.valueOf(it) }.getOrNull() } ?: d.driveView,
+            driveView = enumOr(p[keyDriveView], d.driveView),
             routingServer = p[keyRoutingServer] ?: d.routingServer,
             searchServer = p[keySearchServer] ?: d.searchServer,
             mapStyleLight = p[keyMapStyleLight] ?: d.mapStyleLight,
             mapStyleDark = p[keyMapStyleDark] ?: d.mapStyleDark,
+            style = enumOr(p[keyStyle], d.style),
+            marker = enumOr(p[keyMarker], d.marker),
+            placesServer = p[keyPlacesServer] ?: d.placesServer,
+            reviewsServer = p[keyReviewsServer] ?: d.reviewsServer,
         )
     }
 
@@ -119,6 +134,8 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
                 searchServer = it.searchServer.trim(),
                 mapStyleLight = it.mapStyleLight.trim(),
                 mapStyleDark = it.mapStyleDark.trim(),
+                placesServer = it.placesServer.trim(),
+                reviewsServer = it.reviewsServer.trim(),
             )
         }
         dataStore.edit { p ->
@@ -138,6 +155,13 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
             p[keySearchServer] = next.searchServer
             p[keyMapStyleLight] = next.mapStyleLight
             p[keyMapStyleDark] = next.mapStyleDark
+            p[keyStyle] = next.style.name
+            p[keyMarker] = next.marker.name
+            p[keyPlacesServer] = next.placesServer
+            p[keyReviewsServer] = next.reviewsServer
         }
     }
 }
+
+private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
+    enumValues<T>().firstOrNull { it.name == name } ?: default

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -107,5 +108,39 @@ class NominatimGeocoderTest {
         assertEquals(2, calls.size)
         assertEquals("geo.example.org", calls[1].url.host)
         assertEquals("/nominatim/search", calls[1].url.encodedPath)
+    }
+
+    @Test
+    fun the_viewbox_widens_in_longitude_away_from_the_equator() {
+        assertEquals("-0.2695,0.2695,0.2695,-0.2695", viewboxAround(LatLon(0.0, 0.0)))
+        assertEquals("9.4610,60.2695,10.5390,59.7305", viewboxAround(LatLon(60.0, 10.0)))
+    }
+
+    @Test
+    fun search_near_a_position_sends_viewbox_and_bounded_0() = runTest {
+        val calls = mutableListOf<Pair<Long, Request>>()
+        geocoder(calls).search("main street", near = LatLon(0.0, 0.0))
+        val url = calls.single().second.url
+        assertEquals("-0.2695,0.2695,0.2695,-0.2695", url.queryParameter("viewbox"))
+        assertEquals("0", url.queryParameter("bounded"))
+    }
+
+    @Test
+    fun search_without_a_position_sends_no_viewbox() = runTest {
+        val calls = mutableListOf<Pair<Long, Request>>()
+        geocoder(calls).search("main street")
+        val url = calls.single().second.url
+        assertNull(url.queryParameter("viewbox"))
+        assertNull(url.queryParameter("bounded"))
+    }
+
+    @Test
+    fun the_cache_tells_apart_searches_around_different_places() = runTest {
+        val calls = mutableListOf<Pair<Long, Request>>()
+        val g = geocoder(calls)
+        g.search("main street", near = LatLon(0.0, 0.0))
+        g.search("main street", near = LatLon(40.0, -90.0))
+        g.search("main street", near = LatLon(0.0, 0.0))
+        assertEquals(2, calls.size)
     }
 }

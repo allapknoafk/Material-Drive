@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -28,6 +30,8 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.ui.theme.LocalUiStyle
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -35,19 +39,13 @@ import kotlin.math.sin
 
 private const val TWO_PI = (2 * PI).toFloat()
 
-/**
- * A squiggly outline (the same wave as the speed ring) around whatever the car's knob, a keyboard or a
- * D-pad is currently on. A knob only moves focus and presses, so this shows which control is selected.
- * It only shows while keyboard-style input is in use.
- * [corner] is the element's corner radius; pills and circles can pass a large value.
- */
 @Composable
 fun Modifier.knobFocus(corner: Dp): Modifier {
+    val modern = LocalUiStyle.current == UiStyle.MODERN
     var focused by remember { mutableStateOf(false) }
-    val keyboardInput = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val show = focused && keyboardInput
-    val color = MaterialTheme.colorScheme.onSurface
-    val phase = if (show) {
+    val show = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val color = if (modern) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val phase = if (show && !modern) {
         rememberInfiniteTransition(label = "focus-wave").animateFloat(
             initialValue = 0f,
             targetValue = TWO_PI,
@@ -63,12 +61,31 @@ fun Modifier.knobFocus(corner: Dp): Modifier {
             if (show) {
                 Modifier.drawWithContent {
                     drawContent()
-                    drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
+                    if (modern) {
+                        drawOutline(color, corner.toPx())
+                    } else {
+                        drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
+                    }
                 }
             } else {
                 Modifier
             },
         )
+}
+
+private fun DrawScope.drawOutline(color: Color, cornerPx: Float) {
+    val stroke = 3.dp.toPx()
+    val out = 2.dp.toPx() + stroke / 2f
+    val w = size.width + 2 * out
+    val h = size.height + 2 * out
+    val radius = min(cornerPx + out, min(w, h) / 2f)
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(-out, -out),
+        size = Size(w, h),
+        cornerRadius = CornerRadius(radius),
+        style = Stroke(width = stroke),
+    )
 }
 
 private fun DrawScope.drawWavyRing(color: Color, cornerPx: Float, phase: Float) {
@@ -87,7 +104,7 @@ private fun DrawScope.drawWavyRing(color: Color, cornerPx: Float, phase: Float) 
     val measure = PathMeasure().apply { setPath(base, true) }
     val length = measure.length
     if (length <= 0f) return
-    // A whole number of waves, so the squiggle closes up without a seam.
+    // A whole number of waves so the outline closes without a seam.
     val waves = (length / wavelength).roundToInt().coerceAtLeast(3)
     val steps = (length / 3f).roundToInt().coerceAtLeast(16)
 

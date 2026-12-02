@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.materialdrive.ui.components.LocalAnimated
 import app.materialdrive.ui.theme.LocalSemantic
+import app.materialdrive.ui.theme.Space
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -41,10 +42,6 @@ import kotlin.math.sin
 
 private const val TWO_PI_SPIN = (2 * PI).toFloat()
 
-/**
- * The GPS status as a small pill in the top bar: a squiggly spinner and pulsing dots while the GPS is being found,
- * or a still icon when the signal has been lost.
- */
 @Composable
 fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
     val warning = LocalSemantic.current
@@ -56,28 +53,49 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
         contentColor = warning.onCalm,
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.padding(horizontal = Space.m, vertical = Space.xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.s),
         ) {
             if (lost) {
                 Icon(Icons.Rounded.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("GPS lost", style = MaterialTheme.typography.labelLarge, color = warning.onCalm)
+                Text(
+                    "GPS lost",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warning.onCalm,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             } else {
                 WavySpinner(20.dp, warning.onCalm, animated)
-                Text("looking for GPS",style = MaterialTheme.typography.labelLarge, color = warning.onCalm)
+                Text(
+                    "looking for GPS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warning.onCalm,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 PulsingDots(warning.onCalm, animated)
             }
         }
     }
 }
 
-/** A short wavy arc (the speed ring's wave) that turns round and round. */
 @Composable
 private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "spinner")
-    val turn by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "turn")
-    val drift by transition.animateFloat(0f, TWO_PI_SPIN, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "drift")
+    val turn by transition.animateFloat(
+        0f,
+        360f,
+        infiniteRepeatable(tween(2000, easing = LinearEasing)),
+        label = "turn",
+    )
+    val drift by transition.animateFloat(
+        0f,
+        TWO_PI_SPIN,
+        infiniteRepeatable(tween(1600, easing = LinearEasing)),
+        label = "drift",
+    )
     Canvas(Modifier.size(size)) {
         val stroke = 2.4.dp.toPx()
         val amp = 1.3.dp.toPx()
@@ -99,14 +117,17 @@ private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
     }
 }
 
-/** Three small dots that pulse one after another, the way a "loading" indicator does. */
 @Composable
 private fun PulsingDots(color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "dots")
-    val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Restart), label = "dots-t")
+    val t by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Restart),
+        label = "dots-t",
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { i ->
-            // Each dot peaks a third of a cycle after the one before it.
             val x = ((t - i / 3f) % 1f + 1f) % 1f
             val pulse = if (animated) (1f - x).coerceIn(0f, 1f).let { it * it } else 0.6f
             Canvas(Modifier.size(4.dp)) { drawCircle(color.copy(alpha = 0.25f + 0.75f * pulse)) }

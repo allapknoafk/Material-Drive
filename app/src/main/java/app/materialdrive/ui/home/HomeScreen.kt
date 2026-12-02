@@ -1,62 +1,52 @@
 package app.materialdrive.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PinDrop
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.materialdrive.core.map.HOME_ZOOM
 import app.materialdrive.core.map.MapSurface
+import app.materialdrive.core.map.homeFit
+import app.materialdrive.core.nav.LatLon
 import app.materialdrive.core.nav.Place
-import app.materialdrive.core.nav.RouteFailure
+import app.materialdrive.core.places.NearbyPlace
+import app.materialdrive.core.places.PlaceCategory
 import app.materialdrive.core.settings.MapApp
 import app.materialdrive.core.settings.Settings
 import app.materialdrive.core.units.UnitSystem
@@ -64,20 +54,26 @@ import app.materialdrive.core.units.formatElapsed
 import app.materialdrive.core.units.formatLifetime
 import app.materialdrive.core.units.formatTripDistance
 import app.materialdrive.core.units.speedLabel
+import app.materialdrive.ui.components.BouncySwitch
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
-import app.materialdrive.ui.components.LocalHaptics
-import app.materialdrive.ui.components.BouncySwitch
+import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.ui.components.knobFocus
-import app.materialdrive.ui.components.rememberJiggler
 import app.materialdrive.ui.drive.ControlSizes
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.MediaControls
 import app.materialdrive.ui.drive.NowPlayingCard
+import app.materialdrive.ui.drive.TopScrim
+import app.materialdrive.ui.places.CategoryChips
+import app.materialdrive.ui.places.HomeDriveButton
+import app.materialdrive.ui.places.NearbyList
+import app.materialdrive.ui.places.OpenInButton
+import app.materialdrive.ui.places.PlaceDetails
+import app.materialdrive.ui.places.SearchField
+import app.materialdrive.ui.places.failureMessage
 import app.materialdrive.ui.theme.MaterialDriveTheme
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.delay
+import app.materialdrive.ui.theme.Space
+import app.materialdrive.ui.theme.screenMargin
 
 class HomeActions(
     val onQueryChange: (String) -> Unit,
@@ -91,9 +87,30 @@ class HomeActions(
     val onDark: (Boolean) -> Unit,
     val onAnimated: (Boolean) -> Unit,
     val media: DriveActions,
+    val onOpenCategory: (PlaceCategory) -> Unit = {},
+    val onCloseNearby: () -> Unit = {},
+    val onFilterChange: (String) -> Unit = {},
+    val onSelectNearby: (NearbyPlace) -> Unit = {},
+    val onClearPlace: () -> Unit = {},
+    val onLoadReviews: () -> Unit = {},
+    val onCall: (String) -> Unit = {},
+    val onWebsite: (String) -> Unit = {},
+    val onWebSearch: (NearbyPlace) -> Unit = {},
 ) {
     companion object {
-        val None = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, DriveActions.None)
+        val None = HomeActions(
+            onQueryChange = {},
+            onSearch = {},
+            onSelect = {},
+            onMaterialDrive = {},
+            onDriveInStyle = {},
+            onOpenInMapApp = {},
+            onOpenSettings = {},
+            onMapApp = {},
+            onDark = {},
+            onAnimated = {},
+            media = DriveActions.None,
+        )
     }
 }
 
@@ -105,242 +122,280 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
+    val map = rememberMapControl(state)
+    val filtered = remember(state.nearby, state.filter) { state.filtered }
+    val back = backStep(state, sheetOpen = false)
+    BackHandler(enabled = back != null) { back?.let { runBackStep(it, actions) } }
+    val view = HomeView(state, settings, actions, map, filtered)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        // Keep clear of the status bar, cutout, gesture bar and keyboard.
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            if (landscape) HomeLandscape(state, settings, actions) else HomePortrait(state, settings, actions)
+        Box(Modifier.fillMaxSize()) {
+            if (landscape) HomeLandscape(view) else HomePortrait(view)
+        }
+    }
+}
+
+internal class MapControl(
+    val following: Boolean,
+    val onUserPan: () -> Unit,
+    val onRecenter: () -> Unit,
+    val fit: List<LatLon>?,
+)
+
+@Composable
+internal fun rememberMapControl(state: HomeUiState): MapControl {
+    var paused by rememberSaveable { mutableStateOf(false) }
+    val pick = state.selected?.takeIf { state.place == null }?.at
+    // Only a new list or pick fits; filtering or a new fix keeps the camera where it is.
+    val fit = remember(state.nearby, pick) { homeFit(state.position, state.nearby.map { it.at }, pick) }
+    var hadFit by remember { mutableStateOf(false) }
+    LaunchedEffect(fit) {
+        // A fit pauses following so the next fix doesn't pull the camera back; closing the list resumes it.
+        if (fit != null) paused = true else if (hadFit) paused = false
+        hadFit = fit != null
+    }
+    return MapControl(
+        following = !paused,
+        onUserPan = { paused = true },
+        onRecenter = { paused = false },
+        fit = fit,
+    )
+}
+
+private class HomeView(
+    val state: HomeUiState,
+    val settings: Settings,
+    val actions: HomeActions,
+    val map: MapControl,
+    val filtered: List<NearbyPlace>,
+)
+
+private val PillHeight = 56.dp
+private val ChipHeight = 32.dp
+private val GearSize = 48.dp
+private val MapCorner = 24.dp
+
+private val HomeUiState.browsing: Boolean get() = place != null || category != null || results.isNotEmpty()
+
+private val HomeUiState.idle: Boolean get() = !browsing && selected == null && !searching && error == null
+
+// Tapping the open category again goes back to its list, then closes it.
+internal fun onChip(state: HomeUiState, actions: HomeActions, c: PlaceCategory) {
+    when {
+        c != state.category -> {
+            if (state.place != null) actions.onClearPlace()
+            actions.onOpenCategory(c)
+        }
+        state.place != null -> actions.onClearPlace()
+        else -> actions.onCloseNearby()
+    }
+}
+
+internal fun runBackStep(step: BackStep, actions: HomeActions, collapse: () -> Unit = {}) {
+    when (step) {
+        BackStep.CLEAR_PLACE -> actions.onClearPlace()
+        BackStep.CLOSE_LIST -> {
+            actions.onCloseNearby()
+            collapse()
+        }
+        BackStep.COLLAPSE -> collapse()
+        BackStep.CLEAR_PICK -> actions.onQueryChange("")
+    }
+}
+
+@Composable
+private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier: Modifier) {
+    val state = view.state
+    val actions = view.actions
+    val map = view.map
+    val pins = homePins(state, view.filtered)
+    val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
+    // Fitted pins stay clear of the pill and chips floating over the top.
+    val covered = insets.asPaddingValues().calculateTopPadding() + margin + PillHeight + Space.s + ChipHeight
+    Box(modifier.clip(shape)) {
+        MapSurface(
+            state.position, null, null, Modifier.fillMaxSize(), zoom = HOME_ZOOM,
+            following = map.following, onUserPan = map.onUserPan,
+            pins = pins, selectedPin = homeSelectedPin(state),
+            onPin = { id -> view.filtered.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
+            fit = map.fit, fitTopInset = covered, attributionInsets = insets,
+        )
+        TopScrim(Modifier.align(Alignment.TopCenter))
+        Box(Modifier.fillMaxSize().windowInsetsPadding(insets).padding(margin)) {
+            Column(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.s),
+                ) {
+                    SearchField(
+                        value = state.query,
+                        onValueChange = actions.onQueryChange,
+                        placeholder = "Where to?",
+                        onSubmit = {
+                            if (state.category != null) actions.onCloseNearby()
+                            actions.onSearch()
+                        },
+                        height = PillHeight,
+                        shadow = 3.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DriveButton(
+                        onClick = actions.onOpenSettings,
+                        icon = Icons.Rounded.Settings,
+                        contentDescription = "Settings",
+                        style = DriveButtonStyle.Tonal,
+                        height = GearSize,
+                        width = GearSize,
+                    )
+                }
+                CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth(), floating = true)
+            }
+            if (!map.following) RecenterButton(map.onRecenter, Modifier.align(Alignment.BottomEnd))
         }
     }
 }
 
 @Composable
-private fun HomePortrait(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // The big cards grow with the screen so a tall phone isn't left with an empty bottom; short screens scroll.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // A smaller hero card gives the map more room; "drive in style" and the switches sit at the bottom.
-        val heroHeight = (maxHeight * 0.17f).coerceIn(130.dp, 240.dp)
-        val mapHeight = (maxHeight * 0.38f).coerceIn(240.dp, 560.dp)
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Header(state, settings, actions)
-                HeroCard(Modifier.fillMaxWidth().height(heroHeight))
-                DestinationRow(state, settings, actions)
-                Results(state, actions)
-                MapSurface(state.position, null, null, Modifier.fillMaxWidth().height(mapHeight).clip(RoundedCornerShape(20.dp)))
-            }
-            DriveInStyle(state, settings, actions)
+private fun HomePortrait(view: HomeView) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
+    val margin = screenMargin(LocalConfiguration.current.smallestScreenWidthDp)
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        MapCard(
+            view, RoundedCornerShape(bottomStart = MapCorner, bottomEnd = MapCorner),
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            Modifier.weight(0.6f).fillMaxWidth(),
+        )
+        val lower = Modifier.fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            .padding(start = margin, end = margin, bottom = margin)
+        Column(if (state.browsing) lower.weight(0.4f) else lower, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
+            PlaceArea(state, settings, actions)
             Switches(settings, actions)
         }
     }
 }
 
 @Composable
-private fun HomeLandscape(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // A phone in landscape is short: the live info belongs inside Drive mode, so Home keeps just the map
-    // and the controls. Big screens (a car box) keep the info cards.
-    val compact = LocalConfiguration.current.screenHeightDp < 520
-    Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Header(state, settings, actions)
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(25.dp)) {
-            BoxWithConstraints(Modifier.weight(0.40f).fillMaxSize()) {
-                // The controls are spread evenly over the full height. If they do not fit (a short screen), they scroll.
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    if (!compact) HeroCard(Modifier.fillMaxWidth().height(180.dp))
-                    DestinationRow(state, settings, actions)
-                    Results(state, actions)
-                    DriveInStyle(state, settings, actions)
-                    Switches(settings, actions, top = 0.dp)
-                }
-            }
-            Column(Modifier.weight(0.60f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MapSurface(state.position, null, null, Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)))
-                if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun HomeLandscape(view: HomeView) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
+    val config = LocalConfiguration.current
+    val margin = screenMargin(config.smallestScreenWidthDp)
+    val compact = config.screenHeightDp < 520
+    val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+    val lastTrip = state.lastTrip?.let {
+        "${formatTripDistance(it.distanceM, settings.units)} · ${formatElapsed(it.elapsedMs)}"
+    }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
+        Column(
+            Modifier.weight(0.40f).fillMaxHeight()
+                .windowInsetsPadding(sideInsets)
+                .padding(start = margin, top = margin, bottom = margin),
+            verticalArrangement = if (state.browsing) Arrangement.spacedBy(Space.s) else Arrangement.SpaceBetween,
+        ) {
+            if (!compact) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                     StatCard("Speed", "${state.speed ?: "–"} ${speedLabel(settings.units)}", Modifier.weight(1f))
-                    StatCard(
-                        "Trip",
-                        state.lastTrip?.let { "${formatTripDistance(it.distanceM, settings.units)} · ${formatElapsed(it.elapsedMs)}" } ?: "–",
-                        Modifier.weight(1f),
-                    )
+                    StatCard("Trip", lastTrip ?: "–", Modifier.weight(1f))
                     StatCard("Miles", formatLifetime(state.lifetimeMeters, settings.units), Modifier.weight(1f))
                 }
-                if (!compact) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NowPlayingCard(state.media, onOpen = {}, modifier = Modifier.weight(1f))
                     MediaControls(state.media, ControlSizes.Small, actions.media)
                 }
             }
+            Browse(view, if (state.browsing) Modifier.weight(1f).fillMaxWidth() else Modifier)
+            PlaceArea(state, settings, actions)
+            Switches(settings, actions)
         }
-    }
-}
-
-@Composable
-private fun Header(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Drive", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            DriveButton(
-                onClick = actions.onOpenSettings, icon = Icons.Rounded.Settings, contentDescription = "Settings",
-                style = DriveButtonStyle.Tonal, height = 40.dp, width = 40.dp,
-            )
-            DriveButton(
-                onClick = actions.onMaterialDrive, label = "Material Drive", icon = Icons.Rounded.Fullscreen, height = 40.dp,
-            )
-        }
-        val moving = (state.speed ?: 0) > 0
-        Text(
-            "${rememberClockText()}, ${if (moving) "Driving" else "Parked"}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        MapCard(
+            view, RoundedCornerShape(topStart = MapCorner, bottomStart = MapCorner),
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
+            Modifier.weight(0.60f).fillMaxHeight(),
         )
     }
 }
 
 @Composable
-private fun HeroCard(modifier: Modifier = Modifier) {
-    // Placeholder car picture.
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Box(Modifier.fillMaxSize().padding(13.dp)) {
-            Icon(
-                Icons.Rounded.DirectionsCar, contentDescription = null,
-                modifier = Modifier.size(85.dp).align(Alignment.Center),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.35f),
-            )
-            Text("Where to?", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.align(Alignment.BottomStart))
-        }
-    }
-}
-
-@Composable
-private fun DestinationRow(state: HomeUiState, settings: Settings, actions: HomeActions) {
-    // The field is a button until selected: with a car knob, the highlight passing over a text box
-    // must not throw the keyboard up. Selecting it opens the keyboard; searching or leaving closes it.
-    var editing by remember { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(editing) {
-        if (editing) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
-    val support: @Composable () -> Unit = {
-        when {
-            state.searching -> Text("Searching…")
-            state.error == RouteFailure.NO_ROUTE -> Text("No places found")
-            state.error == RouteFailure.RATE_LIMITED -> Text("Search is busy, try again in a moment")
-            state.error == RouteFailure.NETWORK -> Text("No internet")
-            state.error != null -> Text("Search failed")
-        }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (editing) {
-            var hadFocus by remember { mutableStateOf(false) }
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = actions.onQueryChange,
-                label = { Text("Destination") },
-                leadingIcon = { Icon(Icons.Rounded.PinDrop, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {
-                    actions.onSearch()
-                    keyboard?.hide()
-                    editing = false
-                }),
-                supportingText = support,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { f ->
-                        if (f.isFocused) hadFocus = true else if (hadFocus) editing = false
-                    },
-            )
-        } else {
-            val jiggler = rememberJiggler()
-            Surface(
-                onClick = { editing = true },
-                interactionSource = jiggler.source,
-                shape = RoundedCornerShape(16.dp),
-                color = androidx.compose.ui.graphics.Color.Transparent,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = jiggler.modifier.weight(1f).height(56.dp).knobFocus(16.dp),
-            ) {
-                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Rounded.PinDrop, contentDescription = null)
-                    Text(
-                        state.query.ifEmpty { "Destination" },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (state.query.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        MapAppPicker(settings.mapApp, actions.onMapApp)
-    }
-}
-
-@Composable
-private fun MapAppPicker(selected: MapApp, onSelect: (MapApp) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        DriveButton(
-            onClick = { open = true }, label = selected.label, icon = Icons.Rounded.Map,
-            style = DriveButtonStyle.Outlined, height = 56.dp,
+private fun Browse(view: HomeView, modifier: Modifier) {
+    val state = view.state
+    val settings = view.settings
+    val actions = view.actions
+    val place = state.place
+    val error = state.error
+    when {
+        place != null -> PlaceDetails(
+            place,
+            state.reviews,
+            settings.units,
+            settings.mapApp,
+            actions,
+            actions.onDriveInStyle,
+            modifier,
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MapApp.entries.forEach { app ->
-                DropdownMenuItem(text = { Text(app.label) }, onClick = { open = false; onSelect(app) })
-            }
-        }
+        state.category != null -> NearbyList(
+            state,
+            settings.units,
+            actions.onFilterChange,
+            actions.onSelectNearby,
+            modifier,
+            view.filtered,
+        )
+        state.results.isNotEmpty() -> Results(state.results, actions.onSelect, modifier)
+        state.searching -> Hint("Searching…")
+        error != null -> Hint(failureMessage(error))
     }
 }
 
 @Composable
-private fun Results(state: HomeUiState, actions: HomeActions) {
-    if (state.results.isEmpty()) return
-    Column(Modifier.fillMaxWidth()) {
-        state.results.forEach { place ->
+private fun Results(results: List<Place>, onSelect: (Place) -> Unit, modifier: Modifier) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        items(results) { place ->
             DriveButton(
-                onClick = { actions.onSelect(place) }, label = place.name, icon = Icons.Rounded.PinDrop,
-                style = DriveButtonStyle.Tonal, height = 48.dp, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                onClick = { onSelect(place) }, label = place.name, icon = Icons.Rounded.PinDrop,
+                style = DriveButtonStyle.Tonal, height = 48.dp, modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
+// A nearby place carries its own Drive button inside its details.
 @Composable
-private fun DriveInStyle(state: HomeUiState, settings: Settings, actions: HomeActions) {
+private fun PlaceArea(state: HomeUiState, settings: Settings, actions: HomeActions) {
+    if (state.place != null) return
     val place = state.selected
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DriveButton(
-            onClick = actions.onDriveInStyle, label = "drive in style", icon = Icons.Rounded.Add,
-            enabled = place != null, modifier = Modifier.fillMaxWidth(),
-        )
-        if (place == null) {
-            Text(
-                "Search and pick a destination first, or use Material Drive to just drive.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            DriveButton(
-                onClick = { actions.onOpenInMapApp(place) }, label = "Open in ${settings.mapApp.label}",
-                icon = Icons.Rounded.OpenInNew, style = DriveButtonStyle.Outlined, height = 48.dp, modifier = Modifier.fillMaxWidth(),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
+        HomeDriveButton(place, actions)
+        if (place != null) {
+            OpenInButton(place, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
         }
+        if (state.idle) Hint("Search and pick a destination, or tap Drive to just drive.")
     }
 }
 
 @Composable
-private fun Switches(settings: Settings, actions: HomeActions, top: androidx.compose.ui.unit.Dp = 8.dp) {
-    Row(Modifier.fillMaxWidth().padding(top = top), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun Switches(settings: Settings, actions: HomeActions) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SwitchItem("Dark mode", settings.dark, actions.onDark)
         SwitchItem("Animated mode", settings.animated, actions.onAnimated)
     }
@@ -348,7 +403,7 @@ private fun Switches(settings: Settings, actions: HomeActions, top: androidx.com
 
 @Composable
 private fun SwitchItem(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         BouncySwitch(checked = checked, onCheckedChange = onChecked, modifier = Modifier.knobFocus(20.dp))
     }
@@ -356,26 +411,17 @@ private fun SwitchItem(label: String, checked: Boolean, onChecked: (Boolean) -> 
 
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(16.dp)) {
+    Card(
+        modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.padding(Space.l)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge)
         }
     }
 }
-
-@Composable
-private fun rememberClockText(): String {
-    val text by produceState(initialValue = nowText()) {
-        while (true) {
-            value = nowText()
-            delay(15_000)
-        }
-    }
-    return text
-}
-
-private fun nowText(): String = DateTimeFormatter.ofPattern("h:mm a").format(LocalTime.now())
 
 @Preview(widthDp = 411, heightDp = 892, showBackground = true)
 @Composable
@@ -386,5 +432,20 @@ private fun HomePortraitPreview() {
 @Preview(widthDp = 960, heightDp = 540, showBackground = true)
 @Composable
 private fun HomeLandscapePreview() {
-    MaterialDriveTheme(dark = true) { HomeScreen(HomeUiState(speed = 0), Settings(units = UnitSystem.MILES), HomeActions.None) }
+    MaterialDriveTheme(dark = true) {
+        HomeScreen(HomeUiState(speed = 0), Settings(units = UnitSystem.MILES), HomeActions.None)
+    }
+}
+
+@Preview(widthDp = 411, heightDp = 892, showBackground = true)
+@Composable
+private fun HomeSearchResultsPreview() {
+    val picked = Place("Big Sur Bakery", LatLon(36.27, -121.8))
+    MaterialDriveTheme(dark = false) {
+        HomeScreen(
+            HomeUiState(query = "bakery", results = listOf(picked, picked.copy(name = "Bakery Lane, Carmel"))),
+            Settings(),
+            HomeActions.None,
+        )
+    }
 }

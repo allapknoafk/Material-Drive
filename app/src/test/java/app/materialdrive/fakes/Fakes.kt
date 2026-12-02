@@ -47,6 +47,14 @@ class FakeTripStore : TripStore {
     override val lastTrip: Flow<TripSnapshot?> = last
     override suspend fun addMeters(meters: Double) { if (meters > 0) lifetime.value += meters }
     override suspend fun saveLastTrip(trip: TripSnapshot) { last.value = trip }
+    private val pos = MutableStateFlow<LatLon?>(null)
+    var lastPos: LatLon?
+        get() = pos.value
+        set(value) { pos.value = value }
+    var positionSaves = 0
+        private set
+    override val lastPosition: Flow<LatLon?> = pos
+    override suspend fun saveLastPosition(at: LatLon) { pos.value = at; positionSaves++ }
 }
 
 class FakeSettingsStore(initial: Settings = Settings()) : SettingsStore {
