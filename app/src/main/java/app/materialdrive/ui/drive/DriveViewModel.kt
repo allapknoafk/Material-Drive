@@ -110,6 +110,7 @@ class DriveViewModel(
                 _ui.update { it.copy(demo = s.demo) }
             }
             lifetimeAtStart = tripStore.lifetimeMeters.first()
+            _ui.update { it.copy(lifetimeMeters = lifetimeAtStart) }
             autosaver = autosave(tripStore, { lastSnapshot }, autosaveEveryMs)
             try {
                 location.fixes().collect { onFix(it) }

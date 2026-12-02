@@ -256,6 +256,13 @@ class DriveViewModelTest {
     }
 
     @Test
+    fun miles_shows_the_stored_lifetime_before_the_first_fix() = drive {
+        val r = Rig(startingLifetimeM = 5000.0)
+        r.vm.start(null); runCurrent()
+        assertEquals(5000.0, r.ui.lifetimeMeters, 0.0)
+    }
+
+    @Test
     fun miles_shows_lifetime_at_start_plus_current_trip() = drive {
         val r = Rig(startingLifetimeM = 5000.0)
         r.vm.start(null); runCurrent()

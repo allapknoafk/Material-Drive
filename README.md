@@ -80,7 +80,7 @@ There's also a Demo drive in Settings that replays a scripted trip, for trying t
 
 Needs JDK 17+ and the Android SDK with platform 36. Notes on versions and building on arm64 Linux are in [docs/building.md](docs/building.md).
 
-Tested on a Galaxy S26 Ultra running Android 17, plus 436 unit tests covering guidance, rerouting, warnings and trip tracking.
+Tested on a Galaxy S26 Ultra running Android 17, plus 437 unit tests covering guidance, rerouting, warnings and trip tracking.
 
 ## Verify
 
