@@ -222,7 +222,7 @@ internal fun ArrivalCard(
                 MusicRow(ui.media, actions, onOpen = { actions.onPanel(target) })
             },
             top = { Summary(ui, guidance, units, now, type, expanded, actions) },
-            details = { if (expanded && guidance != null) TripDetails(ui, guidance, units, type) },
+            details = { if (expanded) TripDetails(ui, guidance, units, type) },
         )
     }
 }

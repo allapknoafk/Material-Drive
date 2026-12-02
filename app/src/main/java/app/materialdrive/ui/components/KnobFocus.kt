@@ -17,8 +17,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -41,12 +41,11 @@ private const val TWO_PI = (2 * PI).toFloat()
 
 @Composable
 fun Modifier.knobFocus(corner: Dp): Modifier {
-    if (LocalUiStyle.current == UiStyle.MODERN) return outlineFocus(corner)
+    val modern = LocalUiStyle.current == UiStyle.MODERN
     var focused by remember { mutableStateOf(false) }
-    val keyboardInput = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val show = focused && keyboardInput
-    val color = MaterialTheme.colorScheme.onSurface
-    val phase = if (show) {
+    val show = focused && LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val color = if (modern) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val phase = if (show && !modern) {
         rememberInfiniteTransition(label = "focus-wave").animateFloat(
             initialValue = 0f,
             targetValue = TWO_PI,
@@ -62,27 +61,7 @@ fun Modifier.knobFocus(corner: Dp): Modifier {
             if (show) {
                 Modifier.drawWithContent {
                     drawContent()
-                    drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
-                }
-            } else {
-                Modifier
-            },
-        )
-}
-
-@Composable
-private fun Modifier.outlineFocus(corner: Dp): Modifier {
-    var focused by remember { mutableStateOf(false) }
-    val keyboardInput = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    val show = focused && keyboardInput
-    val color = MaterialTheme.colorScheme.primary
-    return this
-        .onFocusChanged { focused = it.isFocused || it.hasFocus }
-        .then(
-            if (show) {
-                Modifier.drawWithContent {
-                    drawContent()
-                    drawOutline(color, corner.toPx())
+                    if (modern) drawOutline(color, corner.toPx()) else drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
                 }
             } else {
                 Modifier

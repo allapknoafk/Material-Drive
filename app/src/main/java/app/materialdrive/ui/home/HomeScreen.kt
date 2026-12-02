@@ -28,9 +28,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,11 +65,11 @@ import app.materialdrive.ui.drive.MediaControls
 import app.materialdrive.ui.drive.NowPlayingCard
 import app.materialdrive.ui.drive.TopScrim
 import app.materialdrive.ui.places.CategoryChips
+import app.materialdrive.ui.places.HomeDriveButton
 import app.materialdrive.ui.places.NearbyList
 import app.materialdrive.ui.places.OpenInButton
 import app.materialdrive.ui.places.PlaceDetails
 import app.materialdrive.ui.places.SearchField
-import app.materialdrive.ui.places.HomeDriveButton
 import app.materialdrive.ui.places.failureMessage
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
@@ -114,7 +114,7 @@ fun HomeScreen(
     val filtered = remember(state.nearby, state.filter) { state.filtered }
     val back = backStep(state, sheetOpen = false)
     BackHandler(enabled = back != null) { back?.let { runBackStep(it, actions) } }
-    val view = HomeView(state, settings, actions, map, filtered, map.fit)
+    val view = HomeView(state, settings, actions, map, filtered)
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxSize()) {
             if (landscape) HomeLandscape(view) else HomePortrait(view)
@@ -155,7 +155,6 @@ private class HomeView(
     val actions: HomeActions,
     val map: MapControl,
     val filtered: List<NearbyPlace>,
-    val fit: List<LatLon>?,
 )
 
 private val PillHeight = 56.dp
@@ -206,7 +205,7 @@ private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier
             following = map.following, onUserPan = map.onUserPan,
             pins = pins, selectedPin = homeSelectedPin(state),
             onPin = { id -> view.filtered.firstOrNull { it.id == id }?.let(actions.onSelectNearby) },
-            fit = view.fit, fitTopInset = covered, attributionInsets = insets,
+            fit = map.fit, fitTopInset = covered, attributionInsets = insets,
         )
         TopScrim(Modifier.align(Alignment.TopCenter))
         Box(Modifier.fillMaxSize().windowInsetsPadding(insets).padding(margin)) {

@@ -6,8 +6,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.core.units.speedLabel
 import app.materialdrive.ui.theme.DriveMotion
-import app.materialdrive.ui.theme.LocalSemantic
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import kotlin.math.PI
 import kotlin.math.cos

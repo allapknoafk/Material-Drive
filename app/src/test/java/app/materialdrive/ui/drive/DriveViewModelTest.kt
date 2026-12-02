@@ -1,17 +1,18 @@
 package app.materialdrive.ui.drive
 
+import androidx.lifecycle.viewModelScope
 import app.materialdrive.core.map.DEFAULT_ZOOM
 import app.materialdrive.core.map.MAX_ZOOM
 import app.materialdrive.core.map.MIN_ZOOM
 import app.materialdrive.core.nav.ARRIVED_TEXT
 import app.materialdrive.core.nav.LatLon
-import app.materialdrive.core.nav.Place
-import app.materialdrive.core.trip.LocationFix
 import app.materialdrive.core.nav.ManeuverType
+import app.materialdrive.core.nav.Place
 import app.materialdrive.core.nav.RerouteGate
 import app.materialdrive.core.nav.RouteFailure
 import app.materialdrive.core.nav.RouteResult
 import app.materialdrive.core.settings.Settings
+import app.materialdrive.core.trip.LocationFix
 import app.materialdrive.core.trip.TripTracker
 import app.materialdrive.fakes.FakeLocationSource
 import app.materialdrive.fakes.FakeMedia
@@ -19,12 +20,11 @@ import app.materialdrive.fakes.FakeRoutingClient
 import app.materialdrive.fakes.FakeSettingsStore
 import app.materialdrive.fakes.FakeTripStore
 import app.materialdrive.fakes.FakeVoice
-import app.materialdrive.fakes.ThrowingLocationSource
 import app.materialdrive.fakes.TestRoute
-import androidx.lifecycle.viewModelScope
+import app.materialdrive.fakes.ThrowingLocationSource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy

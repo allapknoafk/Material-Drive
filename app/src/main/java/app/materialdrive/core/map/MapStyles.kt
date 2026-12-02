@@ -63,13 +63,16 @@ private fun JsonElement.isZoom(): Boolean =
 
 private fun scaleValue(value: JsonElement, scale: Float): JsonElement =
     if (value.isJsonPrimitive && value.asJsonPrimitive.isNumber) {
-        JsonPrimitive(Math.round(value.asDouble * scale.toString().toDouble() * 1000) / 1000.0)
+        JsonPrimitive(Math.round(value.asDouble * scale.exact * 1000) / 1000.0)
     } else {
         product(value, scale)
     }
 
 private fun product(value: JsonElement, scale: Float): JsonElement = JsonArray().apply {
     add("*")
-    add(scale.toString().toDouble())
+    add(scale.exact)
     add(value)
 }
+
+// 1.15f as 1.15 rather than 1.149999976158142.
+private val Float.exact: Double get() = toString().toDouble()

@@ -29,12 +29,12 @@ import app.materialdrive.core.trip.autosave
 import app.materialdrive.core.units.mpsToSpeed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class DriveViewModel(
@@ -98,7 +98,7 @@ class DriveViewModel(
                 if (quietSeconds >= GPS_QUIET_LIMIT_S && _ui.value.hasFix && !_ui.value.gpsLost) {
                     _ui.update { it.copy(gpsLost = true) }
                 }
-                if (!_ui.value.following && shouldFollow(lastGesture, now(), autoResume = true)) {
+                if (!_ui.value.following && shouldFollow(lastGesture, now())) {
                     lastGesture = null
                     _ui.update { it.copy(following = true) }
                 }

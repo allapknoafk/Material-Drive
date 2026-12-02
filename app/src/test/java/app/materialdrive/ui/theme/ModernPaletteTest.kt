@@ -29,7 +29,7 @@ class ModernPaletteTest {
     }
 
     @Test
-    fun semanticRolesReadOnTheirContainers() {
+    fun textReadsOnDangerAndWarning() {
         for (mode in ThemeMode.values()) {
             val m = modernPalette(mode).semantic
             assertTrue("$mode danger", contrastRatio(m.onDanger, m.danger) >= 4.5)

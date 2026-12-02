@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import app.materialdrive.ui.theme.DriveMotion
 import app.materialdrive.core.settings.UiStyle
+import app.materialdrive.ui.theme.DriveMotion
 import app.materialdrive.ui.theme.LocalUiStyle
 import kotlin.math.PI
 import kotlin.math.max

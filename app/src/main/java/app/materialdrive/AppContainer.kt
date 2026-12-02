@@ -7,9 +7,9 @@ import app.materialdrive.core.demo.DemoLocationSource
 import app.materialdrive.core.demo.DemoMedia
 import app.materialdrive.core.demo.DemoRoutingClient
 import app.materialdrive.core.location.LocationSource
-import app.materialdrive.core.location.SwitchingLocationSource
 import app.materialdrive.core.location.PlatformLocationSource
 import app.materialdrive.core.location.SharedLocationSource
+import app.materialdrive.core.location.SwitchingLocationSource
 import app.materialdrive.core.media.MediaController
 import app.materialdrive.core.media.SessionMediaController
 import app.materialdrive.core.media.SwitchingMediaController
