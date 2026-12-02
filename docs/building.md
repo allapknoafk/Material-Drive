@@ -27,6 +27,10 @@ My machine is aarch64, and the `aapt2` that AGP downloads from Maven is x86-64 o
 
 That `aapt2` is a third-party build (Commit451/android-arm-build-tools `platform-tools-35.0.1`, SHA-256 `c57d02d2…8cf0`, checked against the release's `SHA256SUMS`). It runs through a wrapper inside a bubblewrap sandbox: read-only system, no network, and only the project and `/tmp` writable.
 
-## Release signing
+## Release builds
+
+Release builds leave out the Google-encrypted dependency metadata block that the Android build adds by default. CI builds the release APK twice from clean and checks the two are identical.
+
+### Signing
 
 Release builds are signed from `keystore.properties` (gitignored) or the `MD_STORE_FILE`, `MD_STORE_PASSWORD`, `MD_KEY_ALIAS` and `MD_KEY_PASSWORD` environment variables. Without them the release APK is built unsigned, which is what CI does.
