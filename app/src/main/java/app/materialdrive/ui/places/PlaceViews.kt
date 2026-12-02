@@ -73,7 +73,12 @@ fun openInLabel(app: MapApp): String = if (app == MapApp.ANY) "Open in a map app
 
 @Composable
 fun HomeDriveButton(place: Place?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    DriveButton(onClick = onClick, label = driveButtonLabel(place), icon = Icons.Rounded.Navigation, modifier = modifier.fillMaxWidth())
+    DriveButton(
+        onClick = onClick,
+        label = driveButtonLabel(place),
+        icon = Icons.Rounded.Navigation,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -148,7 +153,13 @@ fun SearchField(
                     }),
                     decorationBox = { field ->
                         Box(contentAlignment = Alignment.CenterStart) {
-                            if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                            if (value.isEmpty()) {
+                                Text(
+                                    placeholder,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.onSurfaceVariant,
+                                )
+                            }
                             field()
                         }
                     },
@@ -171,7 +182,12 @@ fun SearchField(
 }
 
 @Composable
-fun CategoryChips(selected: PlaceCategory?, onOpen: (PlaceCategory) -> Unit, modifier: Modifier = Modifier, floating: Boolean = false) {
+fun CategoryChips(
+    selected: PlaceCategory?,
+    onOpen: (PlaceCategory) -> Unit,
+    modifier: Modifier = Modifier,
+    floating: Boolean = false,
+) {
     val shape = RoundedCornerShape(if (modern) 8.dp else 16.dp)
     // Over a map an outline alone gets lost, so floating chips get a filled background.
     val colors = if (floating) {
@@ -191,7 +207,10 @@ fun CategoryChips(selected: PlaceCategory?, onOpen: (PlaceCategory) -> Unit, mod
                 label = { Text(c.label) },
                 shape = shape,
                 colors = colors,
-                border = if (floating) null else FilterChipDefaults.filterChipBorder(enabled = true, selected = c == selected),
+                border = if (floating) null else FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = c == selected,
+                ),
                 interactionSource = jiggler.source,
                 modifier = jiggler.modifier.knobFocus(if (modern) 8.dp else 16.dp),
             )
@@ -247,7 +266,7 @@ internal fun PlaceRow(name: String, subtitle: String, selected: Boolean, onClick
         interactionSource = jiggler.source,
         shape = RoundedCornerShape(corner),
         color = if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
-        // Explicit: in Modern the raised colour equals surfaceVariant, which would pick the dim secondary text.
+        // Explicit: in Modern the raised colour is surfaceVariant, which would pick the dim secondary text.
         contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
         modifier = Modifier.fillMaxWidth().then(jiggler.modifier).knobFocus(corner),
     ) {
@@ -273,8 +292,9 @@ internal fun Status(text: String) {
 
 internal val previewPlace = NearbyPlace(
     id = "node/1", name = "Café Rouge", at = LatLon(36.6, -121.9), category = PlaceCategory.CAFE,
-    cuisine = "coffee_shop", openingHours = "Mo-Su 07:00-18:00", phone = "+1 831 555 0100", website = "caferouge.example",
-    address = "12 Alvarado Street, Monterey", wheelchair = null, vegetarian = null, takeaway = null, outdoorSeating = null,
+    cuisine = "coffee_shop", openingHours = "Mo-Su 07:00-18:00", phone = "+1 831 555 0100",
+    website = "caferouge.example", address = "12 Alvarado Street, Monterey",
+    wheelchair = null, vegetarian = null, takeaway = null, outdoorSeating = null,
     distanceM = 420.0,
 )
 
@@ -284,12 +304,15 @@ private fun NearbyListPreview() {
     MaterialDriveTheme(dark = true) {
         val state = HomeUiState(
             category = PlaceCategory.CAFE,
-            nearby = listOf(previewPlace, previewPlace.copy(id = "node/2", name = "Bagel Bakery", cuisine = "bagel", distanceM = 900.0)),
+            nearby = listOf(
+                previewPlace,
+                previewPlace.copy(id = "node/2", name = "Bagel Bakery", cuisine = "bagel", distanceM = 900.0),
+            ),
             place = previewPlace,
         )
         Column(Modifier.padding(Space.m), verticalArrangement = Arrangement.spacedBy(Space.s)) {
             CategoryChips(state.category, {})
-            NearbyList(state, UnitSystem.MILES, {}, {})
+            NearbyList(state, UnitSystem.MILES, onFilter = {}, onSelect = {})
         }
     }
 }

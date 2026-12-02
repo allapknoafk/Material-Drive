@@ -136,7 +136,11 @@ private fun WavyRing(
 
         val style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
         if (danger && warnColor != null) {
-            drawPath(ringPath(1f), warnColor.copy(alpha = glow), style = Stroke(width = stroke * 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(
+                ringPath(1f),
+                warnColor.copy(alpha = glow),
+                style = Stroke(width = stroke * 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
         }
         drawPath(ringPath(1f), trackColor, style = style)
         if (progress > 0.005f) drawPath(ringPath(progress), color, style = style)

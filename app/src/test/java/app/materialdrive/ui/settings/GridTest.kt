@@ -8,8 +8,14 @@ import org.junit.Test
 class GridTest {
     @Test
     fun speedChoicesFillTwoRowsOfThree() {
-        assertEquals(listOf(listOf(0, 45, 55), listOf(65, 75, 85)), gridRows(listOf(0) + speedAlertChoices(UnitSystem.MILES), 3))
-        assertEquals(listOf(listOf(0, 70, 90), listOf(105, 120, 135)), gridRows(listOf(0) + speedAlertChoices(UnitSystem.KM), 3))
+        assertEquals(
+            listOf(listOf(0, 45, 55), listOf(65, 75, 85)),
+            gridRows(listOf(0) + speedAlertChoices(UnitSystem.MILES), 3),
+        )
+        assertEquals(
+            listOf(listOf(0, 70, 90), listOf(105, 120, 135)),
+            gridRows(listOf(0) + speedAlertChoices(UnitSystem.KM), 3),
+        )
     }
 
     @Test

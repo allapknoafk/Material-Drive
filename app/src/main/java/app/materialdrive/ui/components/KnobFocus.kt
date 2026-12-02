@@ -61,7 +61,11 @@ fun Modifier.knobFocus(corner: Dp): Modifier {
             if (show) {
                 Modifier.drawWithContent {
                     drawContent()
-                    if (modern) drawOutline(color, corner.toPx()) else drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
+                    if (modern) {
+                        drawOutline(color, corner.toPx())
+                    } else {
+                        drawWavyRing(color, corner.toPx(), phase?.value ?: 0f)
+                    }
                 }
             } else {
                 Modifier

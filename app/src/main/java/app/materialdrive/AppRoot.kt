@@ -2,6 +2,7 @@ package app.materialdrive
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -73,7 +74,25 @@ fun shouldRippleScreen(from: Screen?, to: Screen): Boolean =
 fun shouldStaySolid(from: Screen?, to: Screen): Boolean = to == Screen.DRIVE
 
 private fun hasLocation(context: Context) =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+
+private fun isInstalled(context: Context, pkg: String): Boolean = try {
+    context.packageManager.getPackageInfo(pkg, 0)
+    true
+} catch (e: PackageManager.NameNotFoundException) {
+    false
+}
+
+private fun startIfHandled(context: Context, intent: Intent) {
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        // Nothing on the phone opens this link, so the tap does nothing.
+    }
+}
 
 @Composable
 fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewModel) {
@@ -120,7 +139,7 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     fun leaveDrive() = go(Screen.HOME) { driveVm.endDrive() }
 
     fun open(action: String, uri: String) {
-        runCatching { context.startActivity(Intent(action, Uri.parse(uri))) }
+        startIfHandled(context, Intent(action, Uri.parse(uri)))
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {
@@ -134,8 +153,8 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
         onMaterialDrive = { startDrive(if (settings.demo) DemoDrive.destination else null) },
         onDriveInStyle = { state.selected?.let { startDrive(it) } },
         onOpenInMapApp = { place ->
-            val installed = { pkg: String -> runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess }
-            runCatching { context.startActivity(handoffIntent(place, settings.mapApp, installed)) }
+            val installed = { pkg: String -> isInstalled(context, pkg) }
+            startIfHandled(context, handoffIntent(place, settings.mapApp, installed))
         },
         onOpenSettings = { go(Screen.SETTINGS) },
         onMapApp = { app -> updateSettings { it.copy(mapApp = app) } },
@@ -172,7 +191,7 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     val inputModeManager = LocalInputModeManager.current
     val driveUi by driveVm.ui.collectAsStateWithLifecycle()
     val drivePanel by remember { derivedStateOf { driveUi.panel } }
-    // After a screen change the focused control is gone and the knob stops working. Refocus.
+    // After a screen change the focused control is gone, so the knob would stop working.
     LaunchedEffect(screen, drivePanel) {
         delay(250) // let the new screen lay out first
         if (inputModeManager.inputMode == InputMode.Keyboard) focusManager.moveFocus(FocusDirection.Next)
@@ -184,16 +203,28 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
     val view = LocalView.current
     // The status bar sits on a scrim in the app's theme, which can differ from the system's.
     SideEffect {
-        (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !settings.dark }
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !settings.dark
     }
-    MaterialDriveTheme(dark = settings.dark, colorway = settings.colorway, amoled = settings.amoled, style = settings.style) {
+    MaterialDriveTheme(
+        dark = settings.dark,
+        colorway = settings.colorway,
+        amoled = settings.amoled,
+        style = settings.style,
+    ) {
         CompositionLocalProvider(
             LocalHaptics provides haptics,
             LocalAnimated provides settings.animated,
             LocalMapStyles provides mapStylesFor(settings),
             LocalMarkerStyle provides settings.marker,
         ) {
-        ScreenTransition(key = screen, animated = settings.animated, modifier = Modifier.fillMaxSize(), plays = ::shouldRippleScreen, solid = ::shouldStaySolid) { shown ->
+        ScreenTransition(
+            key = screen,
+            animated = settings.animated,
+            modifier = Modifier.fillMaxSize(),
+            plays = ::shouldRippleScreen,
+            solid = ::shouldStaySolid,
+        ) { shown ->
         when (shown) {
             Screen.HOME -> {
                 val state by homeVm.ui.collectAsStateWithLifecycle()
@@ -209,7 +240,10 @@ fun AppRoot(container: AppContainer, homeVm: HomeViewModel, driveVm: DriveViewMo
                 val driveActions = DriveActions(
                     onPanel = driveVm::setPanel,
                     onEnd = ::leaveDrive,
-                    onPlay = driveVm::play, onPause = driveVm::pause, onNext = driveVm::next, onPrevious = driveVm::previous,
+                    onPlay = driveVm::play,
+                    onPause = driveVm::pause,
+                    onNext = driveVm::next,
+                    onPrevious = driveVm::previous,
                     onGrantMusicAccess = { openNotificationAccessSettings(context) },
                     onRetryRoute = driveVm::retryRoute,
                     onZoomIn = driveVm::zoomIn,

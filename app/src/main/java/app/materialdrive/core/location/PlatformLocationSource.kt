@@ -13,7 +13,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
-// Android's LocationManager. No Google Play services.
 class PlatformLocationSource(private val context: Context) : LocationSource {
 
     @SuppressLint("MissingPermission")
@@ -53,9 +52,18 @@ class PlatformLocationSource(private val context: Context) : LocationSource {
         // Per provider: a missing GPS provider or a denied permission must not hide the other results.
         val newest = newestFix(
             listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-                .map { runCatching { manager.getLastKnownLocation(it)?.toFix() }.getOrNull() },
+                .map { manager.lastFix(it) },
         )
         return newest?.let { LatLon(it.lat, it.lon) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun LocationManager.lastFix(provider: String): LocationFix? = try {
+        getLastKnownLocation(provider)?.toFix()
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private companion object {

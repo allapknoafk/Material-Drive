@@ -19,6 +19,8 @@ class DriveMapButtonsTest {
 
     @Test
     fun end_drive_comes_second_so_the_knob_reaches_it_early() {
-        DrivePanel.entries.filter { it != DrivePanel.STATS }.forEach { assertEquals(MapButton.END, driveMapButtons(it)[1]) }
+        for (panel in DrivePanel.entries.filter { it != DrivePanel.STATS }) {
+            assertEquals(MapButton.END, driveMapButtons(panel)[1])
+        }
     }
 }

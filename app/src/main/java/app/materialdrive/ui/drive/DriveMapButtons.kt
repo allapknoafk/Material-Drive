@@ -31,8 +31,14 @@ internal fun DriveMapButtons(frame: DriveFrame, modifier: Modifier = Modifier) {
             when (button) {
                 MapButton.SEARCH -> RoundButton(Icons.Rounded.Search, "Search", actions.onSearch)
                 MapButton.END -> RoundButton(Icons.Rounded.Close, "End drive", actions.onEnd)
-                MapButton.COMPACT -> RoundButton(Icons.Rounded.CloseFullscreen, "Compact view") { actions.onPanel(DrivePanel.COMPACT) }
-                MapButton.EXPAND -> RoundButton(Icons.Rounded.Fullscreen, "Open map full screen") { actions.onPanel(DrivePanel.MAP) }
+                MapButton.COMPACT -> RoundButton(
+                    Icons.Rounded.CloseFullscreen,
+                    "Compact view",
+                ) { actions.onPanel(DrivePanel.COMPACT) }
+                MapButton.EXPAND -> RoundButton(
+                    Icons.Rounded.Fullscreen,
+                    "Open map full screen",
+                ) { actions.onPanel(DrivePanel.MAP) }
             }
         }
     }

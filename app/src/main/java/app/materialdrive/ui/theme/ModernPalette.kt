@@ -12,13 +12,40 @@ private class ModernColors(
     val accent: Long, val onAccent: Long,
 )
 
-private val LIGHT = ModernColors(0xFFF2F2F5, 0xFFFFFFFF, 0xFFF7F7FA, 0xFF1B1B1F, 0xFF6B6B73, 0xFFE3E3E8, 0xFF0B6EF0, 0xFFFFFFFF)
-private val DARK = ModernColors(0xFF1E1F22, 0xFF2A2B2F, 0xFF34353A, 0xFFF2F2F5, 0xFFA2A2AB, 0xFF3A3B40, 0xFF4C9BFF, 0xFF071A33)
-private val AMOLED = ModernColors(0xFF000000, 0xFF121214, 0xFF1C1C1F, 0xFFF2F2F5, 0xFF9A9AA3, 0xFF26262A, 0xFF4C9BFF, 0xFF071A33)
+private val LIGHT = ModernColors(
+    0xFFF2F2F5,
+    0xFFFFFFFF,
+    0xFFF7F7FA,
+    0xFF1B1B1F,
+    0xFF6B6B73,
+    0xFFE3E3E8,
+    0xFF0B6EF0,
+    0xFFFFFFFF,
+)
+private val DARK = ModernColors(
+    0xFF1E1F22,
+    0xFF2A2B2F,
+    0xFF34353A,
+    0xFFF2F2F5,
+    0xFFA2A2AB,
+    0xFF3A3B40,
+    0xFF4C9BFF,
+    0xFF071A33,
+)
+private val AMOLED = ModernColors(
+    0xFF000000,
+    0xFF121214,
+    0xFF1C1C1F,
+    0xFFF2F2F5,
+    0xFF9A9AA3,
+    0xFF26262A,
+    0xFF4C9BFF,
+    0xFF071A33,
+)
 
 private const val CONTAINER_MIX = 0.15
 
-// Filled buttons keep the deep light-theme accent with white text in every theme, since some screens lift dark text.
+// Filled buttons keep the light theme's deep accent and white text in every theme.
 val ModernFilledContainer = Color(LIGHT.accent)
 val ModernFilledContent = Color(LIGHT.onAccent)
 

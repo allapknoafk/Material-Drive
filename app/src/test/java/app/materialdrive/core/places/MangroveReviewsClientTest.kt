@@ -140,11 +140,20 @@ class MangroveReviewsClientTest {
     @Test
     fun errors_map_like_search() = runTest {
         for (code in listOf(429, 504)) {
-            assertEquals(ReviewsResult.Failure(RouteFailure.RATE_LIMITED), client { it.respond(code, "<html></html>", "text/html") }.reviews(place()))
+            assertEquals(
+                ReviewsResult.Failure(RouteFailure.RATE_LIMITED),
+                client { it.respond(code, "<html></html>", "text/html") }.reviews(place()),
+            )
         }
         assertEquals(ReviewsResult.Failure(RouteFailure.OTHER), client { it.respond(500, "{}") }.reviews(place()))
-        assertEquals(ReviewsResult.Failure(RouteFailure.OTHER), client { it.respond(200, "<html>nope</html>", "text/html") }.reviews(place()))
-        assertEquals(ReviewsResult.Failure(RouteFailure.NETWORK), client { throw IOException("offline") }.reviews(place()))
+        assertEquals(
+            ReviewsResult.Failure(RouteFailure.OTHER),
+            client { it.respond(200, "<html>nope</html>", "text/html") }.reviews(place()),
+        )
+        assertEquals(
+            ReviewsResult.Failure(RouteFailure.NETWORK),
+            client { throw IOException("offline") }.reviews(place()),
+        )
     }
 
     @Test

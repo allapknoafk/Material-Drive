@@ -37,7 +37,10 @@ class ColorwayTest {
             assertTrue("$way dark=$dark primary", contrast(s.onPrimary, s.primary) >= 4.5f)
             assertTrue("$way dark=$dark primaryContainer", contrast(s.onPrimaryContainer, s.primaryContainer) >= 4.5f)
             assertTrue("$way dark=$dark surface", contrast(s.onSurface, s.surface) >= 7f)
-            assertTrue("$way dark=$dark secondaryContainer", contrast(s.onSecondaryContainer, s.secondaryContainer) >= 4.5f)
+            assertTrue(
+                "$way dark=$dark secondaryContainer",
+                contrast(s.onSecondaryContainer, s.secondaryContainer) >= 4.5f,
+            )
         }
     }
 

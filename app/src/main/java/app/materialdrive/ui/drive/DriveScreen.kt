@@ -96,7 +96,16 @@ class DriveActions(
     val onSearch: () -> Unit = {},
 ) {
     companion object {
-        val None = DriveActions({}, {}, {}, {}, {}, {}, {}, {})
+        val None = DriveActions(
+            onPanel = {},
+            onEnd = {},
+            onPlay = {},
+            onPause = {},
+            onNext = {},
+            onPrevious = {},
+            onGrantMusicAccess = {},
+            onRetryRoute = {},
+        )
     }
 }
 
@@ -123,7 +132,12 @@ internal class DriveFrame(
     }
     val mapLead get() = ui.panel == DrivePanel.MUSIC || driveView == DriveView.MAP
     val guidance get() = ui.guidance?.takeIf { it.next != null }
-    val showCard get() = guidance?.let { showProgressCard(ui.panel, driveView, tripProgress(ui.trip.distanceM, it.remainingM) != null) } == true
+    val showCard: Boolean
+        get() {
+            val current = guidance ?: return false
+            val hasProgress = tripProgress(ui.trip.distanceM, current.remainingM) != null
+            return showProgressCard(ui.panel, driveView, hasProgress)
+        }
 }
 
 @Composable
@@ -137,16 +151,30 @@ fun DriveScreen(
 ) {
     val config = LocalConfiguration.current
     val layout = driveLayout(config.screenWidthDp, config.screenHeightDp)
-    val frame = DriveFrame(ui, units, animated, actions, driveView, layout, screenMargin(config.smallestScreenWidthDp), rememberDropIn(animated))
+    val frame = DriveFrame(
+        ui,
+        units,
+        animated,
+        actions,
+        driveView,
+        layout,
+        screenMargin(config.smallestScreenWidthDp),
+        rememberDropIn(animated),
+    )
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
       RippleBox(
         key = ui.alert, animated = animated, modifier = Modifier.fillMaxSize(), skipFirst = true,
-        plays = { from, to -> shouldDisrupt(from, to) }, solid = { _, _ -> true }, maxDp = 8f, durationMs = 700, warn = true,
+        plays = { from, to -> shouldDisrupt(from, to) }, solid = { _, _ -> true },
+        maxDp = 8f, durationMs = 700, warn = true,
       ) {
-      RippleBox(key = ui.panel, animated = animated, modifier = Modifier.fillMaxSize(), skipFirst = true, plays = { from, to -> from == null || shouldRipplePanel(from, to) }) {
+      RippleBox(
+        key = ui.panel, animated = animated, modifier = Modifier.fillMaxSize(), skipFirst = true,
+        plays = { from, to -> from == null || shouldRipplePanel(from, to) },
+      ) {
         Box(Modifier.fillMaxSize().jitter(shakesContinuously(ui.alert) && animated)) {
             // Without a map at the top there is nothing to draw under the status bar.
-            val boxed = Modifier.then(if (frame.upright) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier).padding(frame.margin)
+            val safeArea = if (frame.upright) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier
+            val boxed = safeArea.padding(frame.margin)
             when {
                 ui.panel == DrivePanel.MAP -> FullMap(frame)
                 ui.panel == DrivePanel.STATS -> Box(boxed) { StatsView(frame) }
@@ -163,8 +191,16 @@ fun DriveScreen(
 @Composable
 internal fun Clock(ui: DriveUiState, compact: Boolean, modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-        Text(rememberClockText(), style = if (compact) type.titleMedium.copy(fontSize = 17.sp) else type.titleLarge, maxLines = 1)
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
+    ) {
+        Text(
+            rememberClockText(),
+            style = if (compact) type.titleMedium.copy(fontSize = 17.sp) else type.titleLarge,
+            maxLines = 1,
+        )
         if (ui.demo) {
             Text("DEMO", style = type.labelLarge, color = LocalSemantic.current.warning)
         }
@@ -176,18 +212,30 @@ internal fun Clock(ui: DriveUiState, compact: Boolean, modifier: Modifier = Modi
 internal fun StatusChip(ui: DriveUiState, compact: Boolean, modifier: Modifier = Modifier) {
     val type = MaterialTheme.typography
     val gps = ui.notice?.takeIf { it.isGpsStatus() }
+    val endPadding = if (gps != null) Space.xs else Space.m
     Surface(
         modifier, shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh, contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            Modifier.padding(start = Space.m, end = if (gps != null) Space.xs else Space.m, top = Space.xs, bottom = Space.xs),
+            Modifier.padding(start = Space.m, end = endPadding, top = Space.xs, bottom = Space.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.s),
         ) {
-            Text(rememberClockText(), style = if (compact) type.titleSmall else type.titleMedium, maxLines = 1, softWrap = false)
+            Text(
+                rememberClockText(),
+                style = if (compact) type.titleSmall else type.titleMedium,
+                maxLines = 1,
+                softWrap = false,
+            )
             if (ui.demo) {
-                Text("DEMO", style = type.labelLarge, color = LocalSemantic.current.warning, maxLines = 1, softWrap = false)
+                Text(
+                    "DEMO",
+                    style = type.labelLarge,
+                    color = LocalSemantic.current.warning,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
             if (gps != null) GpsPill(lost = gps == DriveMessage.GPS_LOST)
         }
@@ -217,7 +265,11 @@ internal fun DriveTopActions(frame: DriveFrame, modifier: Modifier = Modifier) {
     val height = frame.buttonHeight
     val iconOnly = frame.upright
     val iconWidth = if (frame.compact) 48.dp else 64.dp
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m, Alignment.End)) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.m, Alignment.End),
+    ) {
         if (frame.ui.panel == DrivePanel.STATS) {
             DriveButton(
                 onClick = { actions.onPanel(DrivePanel.COMPACT) }, icon = Icons.Rounded.CloseFullscreen,
@@ -245,7 +297,11 @@ internal fun DriveTopActions(frame: DriveFrame, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun TopRow(frame: DriveFrame, modifier: Modifier = Modifier, destination: Boolean = false) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
+    ) {
         if (destination) {
             Clock(frame.ui, frame.compact)
             Text(
@@ -320,7 +376,12 @@ internal fun TurnBanner(
             ) {
                 Icon(maneuverIcon(next.type), contentDescription = null, modifier = Modifier.size(40.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(next.instruction, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        next.instruction,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     ThenLine(state, units, destination, slim)
                 }
                 Text(shortDistance(state.distanceToNextM, units), style = MaterialTheme.typography.headlineSmall)
@@ -333,11 +394,20 @@ internal fun TurnBanner(
             ) {
                 Icon(maneuverIcon(next.type), contentDescription = null, modifier = Modifier.size(48.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(next.instruction, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        next.instruction,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     ThenLine(state, units, destination, slim)
-                    if (!slim) Text(shortDistance(state.distanceToNextM, units), style = MaterialTheme.typography.titleLarge)
+                    if (!slim) {
+                        Text(shortDistance(state.distanceToNextM, units), style = MaterialTheme.typography.titleLarge)
+                    }
                 }
-                if (slim) Text(shortDistance(state.distanceToNextM, units), style = MaterialTheme.typography.headlineSmall)
+                if (slim) {
+                    Text(shortDistance(state.distanceToNextM, units), style = MaterialTheme.typography.headlineSmall)
+                }
             }
         }
     }
@@ -348,7 +418,10 @@ internal fun TurnBanner(
 private fun ThenLine(state: GuidanceState, units: UnitSystem, destination: String, slim: Boolean) {
     val then = state.then
     val text = when {
-        then != null -> "Then ${then.instruction.replaceFirstChar { it.lowercase() }} · ${shortDistance(state.thenDistanceM, units)} after"
+        then != null -> {
+            val instruction = then.instruction.replaceFirstChar { it.lowercase() }
+            "Then $instruction · ${shortDistance(state.thenDistanceM, units)} after"
+        }
         destination.isNotEmpty() -> destination
         else -> return
     }
@@ -396,7 +469,12 @@ internal fun DriveNotice(frame: DriveFrame, compact: Boolean, modifier: Modifier
                 modifier = Modifier.weight(1f),
             )
             if (retryable) {
-                DriveButton(onClick = frame.actions.onRetryRoute, label = "Retry", style = DriveButtonStyle.Outlined, height = if (compact) 36.dp else 40.dp)
+                DriveButton(
+                    onClick = frame.actions.onRetryRoute,
+                    label = "Retry",
+                    style = DriveButtonStyle.Outlined,
+                    height = if (compact) 36.dp else 40.dp,
+                )
             }
         }
     }
@@ -431,7 +509,12 @@ private fun nowText(): String = DateTimeFormatter.ofPattern("h:mm a").format(Loc
 @Composable
 private fun DriveCompactPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(speed = 35, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(speed = 35, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }
 
@@ -439,7 +522,12 @@ private fun DriveCompactPreview() {
 @Composable
 private fun DrivePhoneCompactPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(speed = 35, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(speed = 35, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }
 
@@ -447,7 +535,12 @@ private fun DrivePhoneCompactPreview() {
 @Composable
 private fun DrivePhoneMusicPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(panel = DrivePanel.MUSIC, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(panel = DrivePanel.MUSIC, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }
 
@@ -455,7 +548,12 @@ private fun DrivePhoneMusicPreview() {
 @Composable
 private fun DrivePhoneMapPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(panel = DrivePanel.MAP, speed = 35, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(panel = DrivePanel.MAP, speed = 35, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }
 
@@ -463,7 +561,12 @@ private fun DrivePhoneMapPreview() {
 @Composable
 private fun DriveUprightPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(speed = 35, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(speed = 35, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }
 
@@ -481,6 +584,11 @@ private fun DriveUprightMusicPreview() {
 @Composable
 private fun DriveUprightMapPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveScreen(DriveUiState(panel = DrivePanel.MAP, speed = 35, hasFix = true), UnitSystem.MILES, animated = true, actions = DriveActions.None)
+        DriveScreen(
+            DriveUiState(panel = DrivePanel.MAP, speed = 35, hasFix = true),
+            UnitSystem.MILES,
+            animated = true,
+            actions = DriveActions.None,
+        )
     }
 }

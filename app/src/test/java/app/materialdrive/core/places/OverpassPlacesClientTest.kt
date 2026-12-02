@@ -31,7 +31,8 @@ class OverpassPlacesClientTest {
 
     @Test
     fun parses_names_tags_and_way_centers_sorted_by_distance() = runTest {
-        val places = ok(client { it.respond(200, readResource("overpass_restaurants.json")) }.nearby(PlaceCategory.RESTAURANT, here))
+        val restaurants = client { it.respond(200, readResource("overpass_restaurants.json")) }
+        val places = ok(restaurants.nearby(PlaceCategory.RESTAURANT, here))
 
         val distances = places.map { it.distanceM }
         assertEquals(distances.sorted(), distances)
@@ -60,7 +61,8 @@ class OverpassPlacesClientTest {
 
     @Test
     fun keeps_accents_and_raw_phone_and_website_values() = runTest {
-        val places = ok(client { it.respond(200, readResource("overpass_restaurants.json")) }.nearby(PlaceCategory.RESTAURANT, here))
+        val restaurants = client { it.respond(200, readResource("overpass_restaurants.json")) }
+        val places = ok(restaurants.nearby(PlaceCategory.RESTAURANT, here))
         assertTrue(places.any { it.name == "Taquería de Mar" })
         assertEquals("+1-831-649-8050;+1-831-649-8051", places.single { it.name == "Sly McFly's" }.phone)
         assertEquals("www.konamonterey.com", places.single { it.name == "Kona" }.website)
@@ -70,15 +72,19 @@ class OverpassPlacesClientTest {
 
     @Test
     fun drops_unnamed_elements() = runTest {
-        val places = ok(client { it.respond(200, readResource("overpass_restaurants.json")) }.nearby(PlaceCategory.RESTAURANT, here))
+        val restaurants = client { it.respond(200, readResource("overpass_restaurants.json")) }
+        val places = ok(restaurants.nearby(PlaceCategory.RESTAURANT, here))
         assertEquals(9, places.size)
         assertFalse(places.any { it.id == "node/1648518414" })
     }
 
     @Test
     fun reads_the_contact_and_diet_tags_when_present() = runTest {
-        val body = """{"elements":[{"type":"node","id":7,"lat":36.6,"lon":-121.89,"tags":{"name":"A","contact:phone":"+1 555","contact:website":"a.example","diet:vegetarian":"yes","takeaway":"only","wheelchair":"limited"}}]}"""
-        val place = ok(OverpassPlacesClient(fakeHttp { it.respond(200, body) }, "ua", minResults = 1).nearby(PlaceCategory.CAFE, here)).single()
+        val tags = """{"name":"A","contact:phone":"+1 555","contact:website":"a.example",""" +
+            """"diet:vegetarian":"yes","takeaway":"only","wheelchair":"limited"}"""
+        val body = """{"elements":[{"type":"node","id":7,"lat":36.6,"lon":-121.89,"tags":$tags}]}"""
+        val source = OverpassPlacesClient(fakeHttp { it.respond(200, body) }, "ua", minResults = 1)
+        val place = ok(source.nearby(PlaceCategory.CAFE, here)).single()
         assertEquals("+1 555", place.phone)
         assertEquals("a.example", place.website)
         assertEquals("yes", place.vegetarian)
@@ -90,7 +96,10 @@ class OverpassPlacesClientTest {
     @Test
     fun posts_the_query_with_tag_radius_and_user_agent() = runTest {
         val calls = mutableListOf<Request>()
-        client { calls += it; it.respond(200, readResource("overpass_restaurants.json")) }.nearby(PlaceCategory.RESTAURANT, here)
+        client { calls += it; it.respond(200, readResource("overpass_restaurants.json")) }.nearby(
+            PlaceCategory.RESTAURANT,
+            here,
+        )
         val req = calls.single()
         assertEquals("POST", req.method)
         assertEquals("MaterialDrive/1.0.5", req.header("User-Agent"))
@@ -130,7 +139,10 @@ class OverpassPlacesClientTest {
     @Test
     fun busy_html_replies_map_to_RATE_LIMITED() = runTest {
         for (code in listOf(504, 429)) {
-            val result = client { it.respond(code, "<html><body>busy</body></html>", "text/html") }.nearby(PlaceCategory.CAFE, here)
+            val result = client { it.respond(code, "<html><body>busy</body></html>", "text/html") }.nearby(
+                PlaceCategory.CAFE,
+                here,
+            )
             assertEquals(PlacesResult.Failure(RouteFailure.RATE_LIMITED), result)
         }
     }

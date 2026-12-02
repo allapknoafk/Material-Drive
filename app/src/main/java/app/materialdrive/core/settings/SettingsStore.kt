@@ -104,23 +104,23 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
         val d = Settings()
         Settings(
             orsKey = p[keyOrs] ?: d.orsKey,
-            units = p[keyUnits]?.let { runCatching { UnitSystem.valueOf(it) }.getOrNull() } ?: d.units,
+            units = enumOr(p[keyUnits], d.units),
             voice = p[keyVoice] ?: d.voice,
-            mapApp = p[keyMapApp]?.let { runCatching { MapApp.valueOf(it) }.getOrNull() } ?: d.mapApp,
+            mapApp = enumOr(p[keyMapApp], d.mapApp),
             dark = p[keyDark] ?: d.dark,
             animated = p[keyAnimated] ?: d.animated,
-            colorway = p[keyColorway]?.let { runCatching { Colorway.valueOf(it) }.getOrNull() } ?: d.colorway,
+            colorway = enumOr(p[keyColorway], d.colorway),
             amoled = p[keyAmoled] ?: d.amoled,
             haptics = p[keyHaptics] ?: d.haptics,
             speedAlert = p[keySpeedAlert] ?: d.speedAlert,
             demo = p[keyDemo] ?: d.demo,
-            driveView = p[keyDriveView]?.let { runCatching { DriveView.valueOf(it) }.getOrNull() } ?: d.driveView,
+            driveView = enumOr(p[keyDriveView], d.driveView),
             routingServer = p[keyRoutingServer] ?: d.routingServer,
             searchServer = p[keySearchServer] ?: d.searchServer,
             mapStyleLight = p[keyMapStyleLight] ?: d.mapStyleLight,
             mapStyleDark = p[keyMapStyleDark] ?: d.mapStyleDark,
-            style = p[keyStyle]?.let { runCatching { UiStyle.valueOf(it) }.getOrNull() } ?: d.style,
-            marker = p[keyMarker]?.let { runCatching { MarkerStyle.valueOf(it) }.getOrNull() } ?: d.marker,
+            style = enumOr(p[keyStyle], d.style),
+            marker = enumOr(p[keyMarker], d.marker),
             placesServer = p[keyPlacesServer] ?: d.placesServer,
             reviewsServer = p[keyReviewsServer] ?: d.reviewsServer,
         )
@@ -162,3 +162,6 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
         }
     }
 }
+
+private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
+    enumValues<T>().firstOrNull { it.name == name } ?: default

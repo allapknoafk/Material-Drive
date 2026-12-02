@@ -25,9 +25,11 @@ class MangroveReviewsClient(
 ) : ReviewsClient {
 
     override suspend fun reviews(place: NearbyPlace): ReviewsResult {
+        val at = "${plainCoord(place.at.lat)},${plainCoord(place.at.lon)}"
+        val subject = "geo:$at?q=${percentEncode(place.name)}&u=$radiusM"
         val url = baseUrl().toHttpUrlOrNull()?.newBuilder()
             ?.addPathSegment("reviews")
-            ?.addQueryParameter("sub", "geo:${plainCoord(place.at.lat)},${plainCoord(place.at.lon)}?q=${percentEncode(place.name)}&u=$radiusM")
+            ?.addQueryParameter("sub", subject)
             ?.addQueryParameter("limit", max.toString())
             ?.build()
             ?: return ReviewsResult.Failure(RouteFailure.OTHER)
@@ -59,9 +61,11 @@ class MangroveReviewsClient(
         val list = (json.parseToJsonElement(text) as JsonObject)["reviews"] as JsonArray
         list.mapNotNull { ((it as? JsonObject)?.get("payload") as? JsonObject) }
             .map { p ->
+                val rating = (p["rating"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }
+                val opinion = (p["opinion"] as? JsonPrimitive)?.takeIf { it.isString }?.content
                 Review(
-                    stars = (p["rating"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() }?.let { (it / 20.0).roundToInt().coerceIn(1, 5) },
-                    text = (p["opinion"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() },
+                    stars = rating?.let { (it / 20.0).roundToInt().coerceIn(1, 5) },
+                    text = opinion?.takeIf { it.isNotBlank() },
                     date = (p["iat"] as? JsonPrimitive)?.longOrNull?.let { Instant.ofEpochSecond(it) },
                 )
             }
@@ -75,7 +79,8 @@ class MangroveReviewsClient(
     private fun percentEncode(text: String): String = buildString {
         for (b in text.toByteArray(Charsets.UTF_8)) {
             val c = b.toInt().toChar()
-            if (b >= 0 && (c.isLetterOrDigit() || c in "-._~")) append(c) else append("%%%02X".format(b.toInt() and 0xFF))
+            val unreserved = b >= 0 && (c.isLetterOrDigit() || c in "-._~")
+            if (unreserved) append(c) else append("%%%02X".format(b.toInt() and 0xFF))
         }
     }
 

@@ -34,7 +34,7 @@ fun OdometerText(
     val digits = odometerDigits(value)
     Row(modifier) {
         digits.forEachIndexed { index, digit ->
-            // Keyed by place from the right so the ones digit keeps its state when the number grows (99 -> 100).
+            // Keyed from the right so the ones digit keeps its state when the number grows (99 -> 100).
             key(digits.size - index) { Digit(digit, animated, style, color) }
         }
     }

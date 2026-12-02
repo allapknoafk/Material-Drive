@@ -21,7 +21,7 @@ data class TripSnapshot(
     val speedMps: Float?,
 )
 
-// Ignores inaccurate fixes, tiny moves and fixes while stopped, so parked GPS drift adds no distance.
+// Skips inaccurate fixes, tiny moves and fixes while stopped, so parked GPS drift adds no distance.
 class TripTracker(
     private val minMoveM: Double = 5.0,
     private val maxAccuracyM: Float = 30f,

@@ -56,8 +56,8 @@ import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.core.trip.TripSnapshot
 import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.ui.components.LocalHaptics
+import app.materialdrive.ui.components.MapButtonLane
 import app.materialdrive.ui.components.MapButtonPill
-import app.materialdrive.ui.components.MapPillItemSize
 import app.materialdrive.ui.components.RoundIconButton
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
@@ -70,7 +70,13 @@ private val MusicCardMaxWidth = 400.dp
 private const val PANEL_MS = 180
 
 @Composable
-fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, marker: MarkerStyle, modifier: Modifier = Modifier) {
+fun ModernDrive(
+    ui: DriveUiState,
+    units: UnitSystem,
+    actions: DriveActions,
+    marker: MarkerStyle,
+    modifier: Modifier = Modifier,
+) {
     val config = LocalConfiguration.current
     val layout = driveLayout(config.screenWidthDp, config.screenHeightDp)
     val upright = layout == DriveLayout.UPRIGHT
@@ -102,21 +108,39 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
     }
     // The followed car centres in the map left clear of the cards.
     val insets = safe.asPaddingValues()
-    val followStart = if (upright) 0.dp else insets.calculateLeftPadding(LocalLayoutDirection.current) + margin + CardWidth + margin
+    val leftInset = insets.calculateLeftPadding(LocalLayoutDirection.current)
+    val followStart = if (upright) 0.dp else leftInset + margin + CardWidth + margin
     val followBottom = if (upright) insets.calculateBottomPadding() + margin + stack else 0.dp
 
     val arrival = @Composable { cardModifier: Modifier ->
-        ArrivalCard(ui, units, now, type, actions, cardModifier.animateContentSize(tween(PANEL_MS)).then(measure { cardHeight = it }))
+        ArrivalCard(
+            ui,
+            units,
+            now,
+            type,
+            actions,
+            cardModifier.animateContentSize(tween(PANEL_MS)).then(measure { cardHeight = it }),
+        )
     }
     val musicCard = @Composable { cardModifier: Modifier ->
-        AnimatedVisibility(music, enter = fadeIn(tween(PANEL_MS)), exit = fadeOut(tween(PANEL_MS)), modifier = cardModifier) {
-            MusicCard(ui.media, actions, type, onClose = { actions.onPanel(DrivePanel.COMPACT) }, Modifier.then(measure { musicHeight = it }))
+        AnimatedVisibility(
+            music,
+            enter = fadeIn(tween(PANEL_MS)),
+            exit = fadeOut(tween(PANEL_MS)),
+            modifier = cardModifier,
+        ) {
+            MusicCard(
+                ui.media,
+                actions,
+                type,
+                onClose = { actions.onPanel(DrivePanel.COMPACT) },
+                Modifier.then(measure { musicHeight = it }),
+            )
         }
     }
     val gps = ui.notice?.takeIf { it.isGpsStatus() }
     val notice = ui.notice?.takeUnless { it.isGpsStatus() }
     val guidance = ui.guidance?.takeIf { it.next != null }
-    val lane = MapPillItemSize + Space.s
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -133,7 +157,10 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
                         arrival(Modifier.fillMaxWidth())
                         musicCard(Modifier.fillMaxWidth())
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Space.s),
+                            ) {
                                 SpeedBadge(ui, units, large)
                                 if (gps != null) GpsPill(lost = gps == DriveMessage.GPS_LOST)
                             }
@@ -141,13 +168,20 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
                             MapControls(ui, actions)
                         }
                     }
-                    Column(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    Column(
+                        Modifier.align(Alignment.TopStart).fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Space.s),
+                    ) {
                         guidance?.let { TurnCard(it, units, type, Modifier.fillMaxWidth()) }
-                        // The notice can reach down to the map buttons, so it leaves them a lane on the right.
-                        notice?.let { NoticeCard(it, actions.onRetryRoute, type, Modifier.padding(end = lane).fillMaxWidth()) }
+                        val noticeModifier = Modifier.padding(end = MapButtonLane).fillMaxWidth()
+                        notice?.let { NoticeCard(it, actions.onRetryRoute, type, noticeModifier) }
                     }
                 } else {
-                    Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                    Row(
+                        Modifier.align(Alignment.BottomStart),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(Space.s),
+                    ) {
                         arrival(Modifier.width(CardWidth))
                         Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
                             if (gps != null) GpsPill(lost = gps == DriveMessage.GPS_LOST)
@@ -155,11 +189,14 @@ fun ModernDrive(ui: DriveUiState, units: UnitSystem, actions: DriveActions, mark
                         }
                     }
                     musicCard(
-                        Modifier.align(Alignment.TopEnd).padding(start = CardWidth + Space.l, end = lane)
+                        Modifier.align(Alignment.TopEnd).padding(start = CardWidth + Space.l, end = MapButtonLane)
                             .widthIn(max = MusicCardMaxWidth).fillMaxWidth(),
                     )
                     MapControls(ui, actions, Modifier.align(Alignment.BottomEnd))
-                    Column(Modifier.align(Alignment.TopStart).width(CardWidth), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    Column(
+                        Modifier.align(Alignment.TopStart).width(CardWidth),
+                        verticalArrangement = Arrangement.spacedBy(Space.s),
+                    ) {
                         guidance?.let { TurnCard(it, units, type, Modifier.fillMaxWidth()) }
                         notice?.let { NoticeCard(it, actions.onRetryRoute, type, Modifier.fillMaxWidth()) }
                     }
@@ -174,8 +211,14 @@ private fun MapControls(ui: DriveUiState, actions: DriveActions, modifier: Modif
     Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Space.s)) {
         RoundIconButton(Icons.Rounded.Search, "Search", actions.onSearch)
         MapButtonPill(
-            ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut,
-            ui.following, actions.onRecenter,
+            headingUp = ui.headingUp,
+            onToggleHeading = actions.onToggleHeading,
+            tilted = ui.tilted,
+            onToggleTilt = actions.onToggleTilt,
+            onZoomIn = actions.onZoomIn,
+            onZoomOut = actions.onZoomOut,
+            following = ui.following,
+            onRecenter = actions.onRecenter,
         )
     }
 }
@@ -187,7 +230,9 @@ private fun BottomUp(modifier: Modifier, gap: Dp, content: @Composable () -> Uni
         val gapPx = gap.roundToPx()
         var room = constraints.maxHeight
         val placeables = measurables.map { m ->
-            m.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = room.coerceAtLeast(0))).also { room -= it.height + gapPx }
+            val placeable = m.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = room.coerceAtLeast(0)))
+            room -= placeable.height + gapPx
+            placeable
         }
         layout(constraints.maxWidth, constraints.maxHeight) {
             var y = constraints.maxHeight
@@ -247,7 +292,12 @@ private fun ModernDriveUprightPreview() {
 @Composable
 private fun ModernDriveUprightMusicPreview() {
     MaterialDriveTheme(dark = true, style = UiStyle.MODERN) {
-        val ui = previewUi.copy(panel = DrivePanel.MUSIC, message = DriveMessage.NO_INTERNET, gpsLost = true, overSpeed = true)
+        val ui = previewUi.copy(
+            panel = DrivePanel.MUSIC,
+            message = DriveMessage.NO_INTERNET,
+            gpsLost = true,
+            overSpeed = true,
+        )
         ModernDrive(ui, UnitSystem.MILES, DriveActions.None, MarkerStyle.COOKIE)
     }
 }
@@ -257,7 +307,12 @@ private fun ModernDriveUprightMusicPreview() {
 private fun ModernDriveLandscapePreview() {
     MaterialDriveTheme(dark = true, amoled = true, style = UiStyle.MODERN) {
         val near = previewGuidance.copy(distanceToNextM = 60.0)
-        ModernDrive(previewUi.copy(guidance = near, panel = DrivePanel.STATS), UnitSystem.MILES, DriveActions.None, MarkerStyle.COOKIE)
+        ModernDrive(
+            previewUi.copy(guidance = near, panel = DrivePanel.STATS),
+            UnitSystem.MILES,
+            DriveActions.None,
+            MarkerStyle.COOKIE,
+        )
     }
 }
 
@@ -265,6 +320,11 @@ private fun ModernDriveLandscapePreview() {
 @Composable
 private fun ModernDriveJustDrivePreview() {
     MaterialDriveTheme(dark = true, style = UiStyle.MODERN) {
-        ModernDrive(previewUi.copy(guidance = null, panel = DrivePanel.MUSIC), UnitSystem.MILES, DriveActions.None, MarkerStyle.COOKIE)
+        ModernDrive(
+            previewUi.copy(guidance = null, panel = DrivePanel.MUSIC),
+            UnitSystem.MILES,
+            DriveActions.None,
+            MarkerStyle.COOKIE,
+        )
     }
 }

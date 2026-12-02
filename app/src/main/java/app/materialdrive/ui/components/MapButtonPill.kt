@@ -32,8 +32,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.settings.UiStyle
 import app.materialdrive.ui.theme.LocalUiStyle
+import app.materialdrive.ui.theme.Space
 
 val MapPillItemSize = 48.dp
+
+// A notice can reach down to the map buttons, so it leaves them this lane on the right.
+val MapButtonLane = MapPillItemSize + Space.s
 
 @Composable
 fun MapButtonPill(
@@ -48,18 +52,23 @@ fun MapButtonPill(
     modifier: Modifier = Modifier,
 ) {
     val modern = LocalUiStyle.current == UiStyle.MODERN
+    val scheme = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
         if (!following) RecenterButton(onRecenter)
         Surface(
             shape = RoundedCornerShape(if (modern) 14.dp else 20.dp),
-            color = if (modern) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = if (modern) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer,
+            color = if (modern) scheme.surfaceContainer else scheme.secondaryContainer,
+            contentColor = if (modern) scheme.onSurface else scheme.onSecondaryContainer,
             shadowElevation = if (modern) 4.dp else 0.dp,
         ) {
             Column(Modifier.width(MapPillItemSize)) {
                 PillItem(
                     icon = if (headingUp) Icons.Rounded.Navigation else Icons.Rounded.North,
-                    description = if (headingUp) "Map follows your direction. Tap for north up" else "North up. Tap to follow your direction",
+                    description = if (headingUp) {
+                        "Map follows your direction. Tap for north up"
+                    } else {
+                        "North up. Tap to follow your direction"
+                    },
                     active = headingUp, onClick = onToggleHeading,
                 )
                 PillDivider()
@@ -101,7 +110,12 @@ private fun PillItem(icon: ImageVector, description: String, active: Boolean, on
             .then(jiggler.modifier)
             .clip(CircleShape)
             .knobFocus(MapPillItemSize / 2)
-            .clickable(interactionSource = jiggler.source, indication = ripple(), role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = jiggler.source,
+                indication = ripple(),
+                role = Role.Button,
+                onClick = onClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

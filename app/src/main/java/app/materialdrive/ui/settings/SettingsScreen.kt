@@ -84,7 +84,9 @@ fun SettingsScreen(
 
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(margin),
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(margin),
             verticalArrangement = Arrangement.spacedBy(Space.xl),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
@@ -107,13 +109,15 @@ fun SettingsScreen(
                 if (expressive) {
                     SettingsRow {
                         val context = LocalContext.current
+                        val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                         ChoiceRow(
-                            options = Colorway.entries.filter { it != Colorway.WALLPAPER || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S },
+                            options = Colorway.entries.filter { it != Colorway.WALLPAPER || hasWallpaperColors },
                             selected = settings.colorway,
                             label = { it.label },
                             onSelect = { v -> onChange { it.copy(colorway = v) } },
                             leading = { way ->
-                                Box(Modifier.size(18.dp).clip(CircleShape).background(swatchFor(way, settings.dark, systemAccentHue(context))))
+                                val swatch = swatchFor(way, settings.dark, systemAccentHue(context))
+                                Box(Modifier.size(18.dp).clip(CircleShape).background(swatch))
                             },
                             chips = true,
                         )
@@ -131,7 +135,11 @@ fun SettingsScreen(
                         label = { it.label },
                         onSelect = { v -> onChange { it.copy(marker = v) } },
                         leading = { style ->
-                            val preview = remember(style, body, detail) { markerBitmap(style, body, detail).asImageBitmap() }
+                            val preview = remember(
+                                style,
+                                body,
+                                detail,
+                            ) { markerBitmap(style, body, detail).asImageBitmap() }
                             Image(preview, contentDescription = null, modifier = Modifier.size(32.dp))
                         },
                     )
@@ -164,7 +172,9 @@ fun SettingsScreen(
                         selected = settings.units,
                         label = { if (it == UnitSystem.MILES) "Miles · mph" else "Kilometers · km/h" },
                         onSelect = { units ->
-                            onChange { it.copy(units = units, speedAlert = convertSpeedAlert(it.speedAlert, it.units, units)) }
+                            onChange {
+                                it.copy(units = units, speedAlert = convertSpeedAlert(it.speedAlert, it.units, units))
+                            }
                         },
                     )
                 }
@@ -173,8 +183,12 @@ fun SettingsScreen(
             SettingsSection("Speed alert") {
                 SettingsRow {
                     Text(
-                        if (expressive) "The speed ring turns to the warning color and the screen gives a small shake when you go over."
-                        else "The speed turns to the warning color when you go over.",
+                        if (expressive) {
+                            "The speed ring turns to the warning color " +
+                                "and the screen gives a small shake when you go over."
+                        } else {
+                            "The speed turns to the warning color when you go over."
+                        },
                         style = helpStyle, color = muted,
                     )
                     ChoiceGrid(
@@ -191,10 +205,16 @@ fun SettingsScreen(
                 SettingsSection("Drive screen") {
                     SettingsRow {
                         Text(
-                            "What fills the left side of Drive mode. Tapping the speed ring always opens full-screen progress and stats.",
+                            "What fills the left side of Drive mode. " +
+                                "Tapping the speed ring always opens full-screen progress and stats.",
                             style = helpStyle, color = muted,
                         )
-                        ChoiceRow(DriveView.entries, settings.driveView, { it.label }, chips = true) { v -> onChange { it.copy(driveView = v) } }
+                        ChoiceRow(
+                            DriveView.entries,
+                            settings.driveView,
+                            { it.label },
+                            chips = true,
+                        ) { v -> onChange { it.copy(driveView = v) } }
                     }
                 }
             }
@@ -212,15 +232,24 @@ fun SettingsScreen(
                         selected = appIcon,
                         label = { it.label },
                         onSelect = onAppIcon,
-                        leading = { icon -> Box(Modifier.size(18.dp).clip(CircleShape).background(Color(icon.swatch))) },
+                        leading = { icon ->
+                            Box(Modifier.size(18.dp).clip(CircleShape).background(Color(icon.swatch)))
+                        },
                         chips = true,
                     )
-                    Text("Your home screen may take a few seconds to show the new icon.", color = muted, style = helpStyle)
+                    Text(
+                        "Your home screen may take a few seconds to show the new icon.",
+                        color = muted,
+                        style = helpStyle,
+                    )
                 }
             }
 
             SettingsSection("Feel") {
-                ToggleSetting("Haptics (buzz on taps and ripples)", settings.haptics) { v -> onChange { it.copy(haptics = v) } }
+                ToggleSetting(
+                    "Haptics (buzz on taps and ripples)",
+                    settings.haptics,
+                ) { v -> onChange { it.copy(haptics = v) } }
                 if (expressive) {
                     ToggleSetting("Animated mode", settings.animated) { v -> onChange { it.copy(animated = v) } }
                 }
@@ -229,9 +258,10 @@ fun SettingsScreen(
             SettingsSection("Demo drive") {
                 SettingsRow {
                     Text(
-                        "Replays a scripted drive on Highway 1 in Big Sur, with a speeding burst, a GPS dropout and a turn, " +
-                            "so you can try the app indoors with no GPS or key. Start it with Drive on the Home screen. " +
-                            "Turn it off for real driving.",
+                        "Replays a scripted drive on Highway 1 in Big Sur, " +
+                            "with a speeding burst, a GPS dropout and a turn, " +
+                            "so you can try the app indoors with no GPS or key. " +
+                            "Start it with Drive on the Home screen. Turn it off for real driving.",
                         style = helpStyle, color = muted,
                     )
                 }
@@ -273,7 +303,12 @@ fun SettingsScreen(
                     }
                 }
                 SettingsRow {
-                    ServerField("Map style (dark)", settings.mapStyleDark, Servers.MAP_STYLE_DARK, blankHint = "Blank uses the light style if you set one.") { v ->
+                    ServerField(
+                        "Map style (dark)",
+                        settings.mapStyleDark,
+                        Servers.MAP_STYLE_DARK,
+                        blankHint = "Blank uses the light style if you set one.",
+                    ) { v ->
                         onChange { it.copy(mapStyleDark = v) }
                     }
                 }
@@ -285,10 +320,15 @@ fun SettingsScreen(
                         Text("Music controls are on.", style = helpStyle, color = muted)
                     } else {
                         Text(
-                            "Allow notification access once so Material Drive can control the music app that is playing.",
+                            "Allow notification access once so Material Drive " +
+                                "can control the music app that is playing.",
                             style = helpStyle, color = muted,
                         )
-                        DriveButton(onClick = onGrantMusicAccess, label = "Grant access", style = DriveButtonStyle.Tonal)
+                        DriveButton(
+                            onClick = onGrantMusicAccess,
+                            label = "Grant access",
+                            style = DriveButtonStyle.Tonal,
+                        )
                     }
                 }
             }
@@ -297,7 +337,13 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ServerField(label: String, value: String, default: String, blankHint: String? = null, onSave: (String) -> Unit) {
+private fun ServerField(
+    label: String,
+    value: String,
+    default: String,
+    blankHint: String? = null,
+    onSave: (String) -> Unit,
+) {
     var text by remember { mutableStateOf(value) }
     val valid = Servers.isValid(text)
     OutlinedTextField(

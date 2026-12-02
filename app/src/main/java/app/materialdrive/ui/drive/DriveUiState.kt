@@ -11,7 +11,9 @@ import app.materialdrive.core.trip.TripSnapshot
 
 enum class DrivePanel { COMPACT, MUSIC, MAP, STATS }
 
-enum class DriveMessage { GPS_LOST, NO_FIX, NO_KEY, BAD_KEY, RATE_LIMITED, NO_ROUTE, NO_INTERNET, NO_LOCATION_PERMISSION, NO_GPS }
+enum class DriveMessage {
+    GPS_LOST, NO_FIX, NO_KEY, BAD_KEY, RATE_LIMITED, NO_ROUTE, NO_INTERNET, NO_LOCATION_PERMISSION, NO_GPS,
+}
 
 data class DriveUiState(
     val panel: DrivePanel = DrivePanel.COMPACT,

@@ -24,7 +24,10 @@ class DemoDriveTest {
     @Test
     fun the_route_is_a_real_highway_with_a_turn_and_an_arrival() {
         assertTrue(route.points.size >= 100)
-        assertEquals(listOf(ManeuverType.DEPART, ManeuverType.TURN_LEFT, ManeuverType.ARRIVE), route.maneuvers.map { it.type })
+        assertEquals(
+            listOf(ManeuverType.DEPART, ManeuverType.TURN_LEFT, ManeuverType.ARRIVE),
+            route.maneuvers.map { it.type },
+        )
         val idx = route.maneuvers.map { it.pointIndex }
         assertTrue(idx == idx.sorted() && idx.last() == route.points.lastIndex)
         assertTrue(route.points.all { it.lat in 36.3..36.5 && it.lon in -122.0..-121.8 })
@@ -103,6 +106,7 @@ class DemoDriveTest {
 
     @Test
     fun the_demo_destination_is_where_the_route_ends() {
-        assertTrue(haversineMeters(DemoDrive.destination.at.lat, DemoDrive.destination.at.lon, last.lat, last.lon) < 50.0)
+        val end = DemoDrive.destination.at
+        assertTrue(haversineMeters(end.lat, end.lon, last.lat, last.lon) < 50.0)
     }
 }

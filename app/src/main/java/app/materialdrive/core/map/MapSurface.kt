@@ -192,7 +192,8 @@ fun MapSurface(
             scaleLabels(style)
             tint(style, styleTints(styleUrl))
             if (styles.blackBackground) {
-                (style.getLayer("background") as? BackgroundLayer)?.setProperties(PropertyFactory.backgroundColor("#000000"))
+                val background = style.getLayer("background") as? BackgroundLayer
+                background?.setProperties(PropertyFactory.backgroundColor("#000000"))
             }
             style.addSource(GeoJsonSource(ROUTE_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             style.addLayer(
@@ -204,26 +205,34 @@ fun MapSurface(
                 ),
             )
             style.getLayer("building-3d")?.setProperties(PropertyFactory.visibility(Property.NONE))
+            val buildingHeight = Expression.coalesce(Expression.get("render_height"), Expression.literal(6))
+            val buildingBase = Expression.coalesce(Expression.get("render_min_height"), Expression.literal(0))
             val buildings = FillExtrusionLayer(BUILDINGS_LAYER, "openmaptiles")
                 .withSourceLayer("building")
                 .withProperties(
                     PropertyFactory.fillExtrusionColor(buildingColor),
-                    PropertyFactory.fillExtrusionHeight(Expression.coalesce(Expression.get("render_height"), Expression.literal(6))),
-                    PropertyFactory.fillExtrusionBase(Expression.coalesce(Expression.get("render_min_height"), Expression.literal(0))),
+                    PropertyFactory.fillExtrusionHeight(buildingHeight),
+                    PropertyFactory.fillExtrusionBase(buildingBase),
                     PropertyFactory.fillExtrusionOpacity(0.85f),
                     PropertyFactory.visibility(Property.NONE),
                 )
             buildings.minZoom = 14f
-            if (style.getLayer("building") != null) style.addLayerAbove(buildings, "building") else style.addLayerBelow(buildings, ROUTE_LAYER)
+            if (style.getLayer("building") != null) {
+                style.addLayerAbove(buildings, "building")
+            } else {
+                style.addLayerBelow(buildings, ROUTE_LAYER)
+            }
 
             style.addSource(GeoJsonSource(PINS_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
             val selected = Expression.eq(Expression.get("selected"), Expression.literal(true))
+            val pinRadius = Expression.switchCase(selected, Expression.literal(9f), Expression.literal(6f))
+            val pinStroke = Expression.switchCase(selected, Expression.literal(3f), Expression.literal(0f))
             style.addLayer(
                 CircleLayer(PINS_LAYER, PINS_SOURCE).withProperties(
                     PropertyFactory.circleColor(carColor),
-                    PropertyFactory.circleRadius(Expression.switchCase(selected, Expression.literal(9f), Expression.literal(6f))),
+                    PropertyFactory.circleRadius(pinRadius),
                     PropertyFactory.circleStrokeColor("#FFFFFF"),
-                    PropertyFactory.circleStrokeWidth(Expression.switchCase(selected, Expression.literal(3f), Expression.literal(0f))),
+                    PropertyFactory.circleStrokeWidth(pinStroke),
                 ),
             )
 
@@ -268,7 +277,7 @@ fun MapSurface(
         source.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    // A new list or a rotation (the start inset) refits, a frame on so the map has its new size; fixes and the keyboard don't.
+    // Refit on a new list or a rotation, a frame later so the map has its new size.
     LaunchedEffect(map, fit, fitStartInset) {
         val m = map ?: return@LaunchedEffect
         val points = fit ?: return@LaunchedEffect
@@ -282,7 +291,12 @@ fun MapSurface(
             // A single point gets a small box around it, so it lands in the clear area like a list does.
             val bounds = if (points.size == 1) {
                 val p = points[0]
-                LatLngBounds.from(p.lat + SINGLE_FIT_DEG, p.lon + SINGLE_FIT_DEG, p.lat - SINGLE_FIT_DEG, p.lon - SINGLE_FIT_DEG)
+                LatLngBounds.from(
+                    p.lat + SINGLE_FIT_DEG,
+                    p.lon + SINGLE_FIT_DEG,
+                    p.lat - SINGLE_FIT_DEG,
+                    p.lon - SINGLE_FIT_DEG,
+                )
             } else {
                 LatLngBounds.Builder().includes(points.map { LatLng(it.lat, it.lon) }).build()
             }
@@ -300,7 +314,17 @@ fun MapSurface(
         )
     }
 
-    LaunchedEffect(styleReady, position, bearingDeg, zoom, headingUp, tilted, following, followStartInset, followBottomInset) {
+    LaunchedEffect(
+        styleReady,
+        position,
+        bearingDeg,
+        zoom,
+        headingUp,
+        tilted,
+        following,
+        followStartInset,
+        followBottomInset,
+    ) {
         val m = map ?: return@LaunchedEffect
         val style = m.style?.takeIf { styleReady } ?: return@LaunchedEffect
         val source = style.getSourceAs<GeoJsonSource>(CAR_SOURCE) ?: return@LaunchedEffect
@@ -311,7 +335,7 @@ fun MapSurface(
             source.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
             if (!shouldIdleMove(before, view)) return@LaunchedEffect
             val now = m.cameraPosition
-            val want = idleCamera(zoom, headingUp, tilted, bearingDeg)
+            val want = idleCamera(zoom, headingUp = headingUp, tilted = tilted, bearingDeg = bearingDeg)
             // Drop the look-ahead padding left over from following a fix.
             val camera = CameraPosition.Builder(now).zoom(want.zoom).bearing(want.bearing).tilt(want.tilt)
                 .padding(0.0, 0.0, 0.0, 0.0).build()
@@ -373,7 +397,10 @@ private fun scaleLabels(style: Style) {
             val size = layer.textSize
             val scaled = when {
                 size.isNull -> return@runCatching
-                size.isExpression -> Expression.raw(scaleTextSize(JsonParser.parseString(size.expression.toString()), LABEL_SCALE).toString())
+                size.isExpression -> {
+                    val expression = JsonParser.parseString(size.expression.toString())
+                    Expression.raw(scaleTextSize(expression, LABEL_SCALE).toString())
+                }
                 else -> Expression.literal((size.value ?: return@runCatching) * LABEL_SCALE)
             }
             layer.setProperties(PropertyFactory.textSize(scaled))
@@ -395,7 +422,13 @@ internal fun idleCamera(
 internal data class FollowPadding(val start: Int, val top: Int, val end: Int, val bottom: Int)
 
 // Cards over the map take at most two thirds of it, so the car always has somewhere to go.
-internal fun followPadding(widthPx: Int, heightPx: Int, lookAhead: Boolean, startPx: Int, bottomPx: Int): FollowPadding {
+internal fun followPadding(
+    widthPx: Int,
+    heightPx: Int,
+    lookAhead: Boolean,
+    startPx: Int,
+    bottomPx: Int,
+): FollowPadding {
     val start = startPx.coerceIn(0, widthPx * 2 / 3)
     val bottom = bottomPx.coerceIn(0, heightPx * 2 / 3)
     val top = if (lookAhead) ((heightPx - bottom) * LOOK_AHEAD_FRACTION).toInt() else 0

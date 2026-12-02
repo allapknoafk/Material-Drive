@@ -93,7 +93,12 @@ private fun FlatProgressBar(progress: Float, color: Color, modifier: Modifier) {
         drawRoundRect(track, topLeft = Offset(0f, top), size = Size(size.width, thickness), cornerRadius = radius)
         val fill = size.width * progress.coerceIn(0f, 1f)
         if (fill > 0f) {
-            drawRoundRect(color, topLeft = Offset(0f, top), size = Size(fill.coerceAtLeast(thickness), thickness), cornerRadius = radius)
+            drawRoundRect(
+                color,
+                topLeft = Offset(0f, top),
+                size = Size(fill.coerceAtLeast(thickness), thickness),
+                cornerRadius = radius,
+            )
         }
     }
 }

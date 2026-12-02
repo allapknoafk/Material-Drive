@@ -55,7 +55,11 @@ fun OpenInButton(
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         DriveButton(
             onClick = { onOpen(place) }, label = openInLabel(mapApp), icon = Icons.AutoMirrored.Rounded.OpenInNew,
             style = DriveButtonStyle.Outlined, height = RowHeight, modifier = Modifier.weight(1f),
@@ -92,11 +96,17 @@ fun PlaceDetails(
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.s)) {
         Column {
             Text(place.name, style = MaterialTheme.typography.titleLarge)
-            Text(placeSubtitle(place, open, units), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(
+                placeSubtitle(place, open, units),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
             if (open == OpenState.UNKNOWN && !place.openingHours.isNullOrBlank()) {
                 Text(place.openingHours, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            place.address?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+            place.address?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
         }
         HomeDriveButton(destination, onGo)
         OpenInButton(destination, mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
@@ -111,7 +121,13 @@ fun PlaceDetails(
 
 @Composable
 private fun SmallAction(label: String, onClick: () -> Unit, modifier: Modifier) {
-    DriveButton(onClick = onClick, label = label, style = DriveButtonStyle.Tonal, height = RowHeight, modifier = modifier)
+    DriveButton(
+        onClick = onClick,
+        label = label,
+        style = DriveButtonStyle.Tonal,
+        height = RowHeight,
+        modifier = modifier,
+    )
 }
 
 private val reviewDate = DateTimeFormatter.ofPattern("MMM d, yyyy")
@@ -145,8 +161,11 @@ private fun ReviewsBlock(reviews: ReviewsState, onWebSearch: () -> Unit) {
                             review.stars?.let { "★".repeat(it) + "☆".repeat(5 - it) },
                             review.date?.let { reviewDate.format(it.atZone(ZoneId.systemDefault())) },
                         ).joinToString(" · ")
-                        if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                        review.text?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        if (meta.isNotEmpty()) {
+                            Text(meta, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                        }
+                        val text = review.text?.takeIf { it.isNotBlank() }
+                        if (text != null) Text(text, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

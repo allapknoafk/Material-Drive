@@ -32,7 +32,11 @@ fun MaterialDriveTheme(
     val systemHue = if (colorway == Colorway.WALLPAPER) systemAccentHue(context) else null
     val modern = style == UiStyle.MODERN
     val palette = remember(dark, colorway, amoled, systemHue, modern) {
-        if (modern) modernPalette(themeOf(dark, amoled)) else paletteFor(colorway, dark, amoled, contrastFor(colorway), systemHue)
+        if (modern) {
+            modernPalette(themeOf(dark, amoled))
+        } else {
+            paletteFor(colorway, dark = dark, amoled = amoled, contrast = contrastFor(colorway), systemHue = systemHue)
+        }
     }
     CompositionLocalProvider(
         LocalSemantic provides palette.semantic,

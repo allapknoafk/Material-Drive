@@ -98,7 +98,19 @@ class HomeActions(
     val onWebSearch: (NearbyPlace) -> Unit = {},
 ) {
     companion object {
-        val None = HomeActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, DriveActions.None)
+        val None = HomeActions(
+            onQueryChange = {},
+            onSearch = {},
+            onSelect = {},
+            onMaterialDrive = {},
+            onDriveInStyle = {},
+            onOpenInMapApp = {},
+            onOpenSettings = {},
+            onMapApp = {},
+            onDark = {},
+            onAnimated = {},
+            media = DriveActions.None,
+        )
     }
 }
 
@@ -209,8 +221,15 @@ private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier
         )
         TopScrim(Modifier.align(Alignment.TopCenter))
         Box(Modifier.fillMaxSize().windowInsetsPadding(insets).padding(margin)) {
-            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            Column(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Space.s),
+                ) {
                     SearchField(
                         value = state.query,
                         onValueChange = actions.onQueryChange,
@@ -224,8 +243,12 @@ private fun MapCard(view: HomeView, shape: Shape, insets: WindowInsets, modifier
                         modifier = Modifier.weight(1f),
                     )
                     DriveButton(
-                        onClick = actions.onOpenSettings, icon = Icons.Rounded.Settings, contentDescription = "Settings",
-                        style = DriveButtonStyle.Tonal, height = GearSize, width = GearSize,
+                        onClick = actions.onOpenSettings,
+                        icon = Icons.Rounded.Settings,
+                        contentDescription = "Settings",
+                        style = DriveButtonStyle.Tonal,
+                        height = GearSize,
+                        width = GearSize,
                     )
                 }
                 CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth(), floating = true)
@@ -266,24 +289,28 @@ private fun HomeLandscape(view: HomeView) {
     val config = LocalConfiguration.current
     val margin = screenMargin(config.smallestScreenWidthDp)
     val compact = config.screenHeightDp < 520
+    val sideInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+    val lastTrip = state.lastTrip?.let {
+        "${formatTripDistance(it.distanceM, settings.units)} · ${formatElapsed(it.elapsedMs)}"
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
         Column(
             Modifier.weight(0.40f).fillMaxHeight()
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
+                .windowInsetsPadding(sideInsets)
                 .padding(start = margin, top = margin, bottom = margin),
             verticalArrangement = if (state.browsing) Arrangement.spacedBy(Space.s) else Arrangement.SpaceBetween,
         ) {
             if (!compact) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m)) {
                     StatCard("Speed", "${state.speed ?: "–"} ${speedLabel(settings.units)}", Modifier.weight(1f))
-                    StatCard(
-                        "Trip",
-                        state.lastTrip?.let { "${formatTripDistance(it.distanceM, settings.units)} · ${formatElapsed(it.elapsedMs)}" } ?: "–",
-                        Modifier.weight(1f),
-                    )
+                    StatCard("Trip", lastTrip ?: "–", Modifier.weight(1f))
                     StatCard("Miles", formatLifetime(state.lifetimeMeters, settings.units), Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     NowPlayingCard(state.media, onOpen = {}, modifier = Modifier.weight(1f))
                     MediaControls(state.media, ControlSizes.Small, actions.media)
                 }
@@ -308,8 +335,23 @@ private fun Browse(view: HomeView, modifier: Modifier) {
     val place = state.place
     val error = state.error
     when {
-        place != null -> PlaceDetails(place, state.reviews, settings.units, settings.mapApp, actions, actions.onDriveInStyle, modifier)
-        state.category != null -> NearbyList(state, settings.units, actions.onFilterChange, actions.onSelectNearby, modifier, view.filtered)
+        place != null -> PlaceDetails(
+            place,
+            state.reviews,
+            settings.units,
+            settings.mapApp,
+            actions,
+            actions.onDriveInStyle,
+            modifier,
+        )
+        state.category != null -> NearbyList(
+            state,
+            settings.units,
+            actions.onFilterChange,
+            actions.onSelectNearby,
+            modifier,
+            view.filtered,
+        )
         state.results.isNotEmpty() -> Results(state.results, actions.onSelect, modifier)
         state.searching -> Hint("Searching…")
         error != null -> Hint(failureMessage(error))
@@ -335,7 +377,9 @@ private fun PlaceArea(state: HomeUiState, settings: Settings, actions: HomeActio
     val place = state.selected
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         HomeDriveButton(place, actions)
-        if (place != null) OpenInButton(place, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
+        if (place != null) {
+            OpenInButton(place, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
+        }
         if (state.idle) Hint("Search and pick a destination, or tap Drive to just drive.")
     }
 }
@@ -347,7 +391,11 @@ private fun Hint(text: String) {
 
 @Composable
 private fun Switches(settings: Settings, actions: HomeActions) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SwitchItem("Dark mode", settings.dark, actions.onDark)
         SwitchItem("Animated mode", settings.animated, actions.onAnimated)
     }
@@ -363,7 +411,11 @@ private fun SwitchItem(label: String, checked: Boolean, onChecked: (Boolean) -> 
 
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(
+        modifier,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
         Column(Modifier.padding(Space.l)) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleLarge)
@@ -380,7 +432,9 @@ private fun HomePortraitPreview() {
 @Preview(widthDp = 960, heightDp = 540, showBackground = true)
 @Composable
 private fun HomeLandscapePreview() {
-    MaterialDriveTheme(dark = true) { HomeScreen(HomeUiState(speed = 0), Settings(units = UnitSystem.MILES), HomeActions.None) }
+    MaterialDriveTheme(dark = true) {
+        HomeScreen(HomeUiState(speed = 0), Settings(units = UnitSystem.MILES), HomeActions.None)
+    }
 }
 
 @Preview(widthDp = 411, heightDp = 892, showBackground = true)
@@ -388,6 +442,10 @@ private fun HomeLandscapePreview() {
 private fun HomeSearchResultsPreview() {
     val picked = Place("Big Sur Bakery", LatLon(36.27, -121.8))
     MaterialDriveTheme(dark = false) {
-        HomeScreen(HomeUiState(query = "bakery", results = listOf(picked, picked.copy(name = "Bakery Lane, Carmel"))), Settings(), HomeActions.None)
+        HomeScreen(
+            HomeUiState(query = "bakery", results = listOf(picked, picked.copy(name = "Bakery Lane, Carmel"))),
+            Settings(),
+            HomeActions.None,
+        )
     }
 }

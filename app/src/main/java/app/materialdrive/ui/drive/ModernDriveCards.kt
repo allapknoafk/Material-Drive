@@ -113,9 +113,25 @@ internal class DriveType(
 internal fun driveType(large: Boolean): DriveType {
     val t = MaterialTheme.typography
     return if (large) {
-        DriveType(t.headlineLarge, t.headlineSmall, t.bodyLarge, t.headlineSmall, t.labelLarge, t.titleLarge, t.titleMedium)
+        DriveType(
+            distance = t.headlineLarge,
+            street = t.headlineSmall,
+            line = t.bodyLarge,
+            times = t.headlineSmall,
+            label = t.labelLarge,
+            value = t.titleLarge,
+            button = t.titleMedium,
+        )
     } else {
-        DriveType(t.headlineMedium, t.titleLarge, t.bodyMedium, t.titleLarge, t.labelMedium, t.titleMedium, t.labelLarge)
+        DriveType(
+            distance = t.headlineMedium,
+            street = t.titleLarge,
+            line = t.bodyMedium,
+            times = t.titleLarge,
+            label = t.labelMedium,
+            value = t.titleMedium,
+            button = t.labelLarge,
+        )
     }
 }
 
@@ -128,7 +144,13 @@ internal fun TurnCard(state: GuidanceState, units: UnitSystem, type: DriveType, 
     val container by animateColorAsState(target.container, tween(FADE_MS), label = "turn-container")
     val content by animateColorAsState(target.content, tween(FADE_MS), label = "turn-content")
     val hairline = glassHairline(mode)
-    Surface(modifier, shape = RoundedCornerShape(CardCorner), color = container, contentColor = content, shadowElevation = CardShadow) {
+    Surface(
+        modifier,
+        shape = RoundedCornerShape(CardCorner),
+        color = container,
+        contentColor = content,
+        shadowElevation = CardShadow,
+    ) {
         Row(
             Modifier
                 .drawWithContent {
@@ -272,7 +294,12 @@ private fun Summary(
                     style = type.value, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             } else {
-                Text(tripLine(ui.trip, ui.lifetimeMeters, units), style = type.value, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    tripLine(ui.trip, ui.lifetimeMeters, units),
+                    style = type.value,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (ui.demo) DemoTag()
@@ -283,7 +310,11 @@ private fun Summary(
 private fun DemoTag() {
     val text = MaterialTheme.colorScheme.onSurface
     Surface(shape = CircleShape, color = Color.Transparent, contentColor = text, border = BorderStroke(1.dp, text)) {
-        Text("DEMO", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = Space.s, vertical = 2.dp))
+        Text(
+            "DEMO",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = Space.s, vertical = 2.dp),
+        )
     }
 }
 
@@ -324,7 +355,13 @@ private fun Detail(label: String, value: String, type: DriveType) {
 }
 
 @Composable
-internal fun MusicCard(media: MediaState, actions: DriveActions, type: DriveType, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MusicCard(
+    media: MediaState,
+    actions: DriveActions,
+    type: DriveType,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val empty = musicEmpty(media)
     ModernCard(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(Space.m)) {
@@ -337,7 +374,9 @@ internal fun MusicCard(media: MediaState, actions: DriveActions, type: DriveType
                         MusicEmpty.GRANT_ACCESS -> "Music needs access" to "To show what's playing"
                     }
                     Text(title, style = type.street, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (subtitle.isNotEmpty()) Text(subtitle, style = type.line, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (subtitle.isNotEmpty()) {
+                        Text(subtitle, style = type.line, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     if (empty == MusicEmpty.NONE) Progress(media)
                 }
                 DriveButton(
@@ -365,12 +404,19 @@ internal fun MusicCard(media: MediaState, actions: DriveActions, type: DriveType
 @Composable
 private fun Art(media: MediaState) {
     Box(
-        Modifier.size(ArtSize).clip(RoundedCornerShape(ArtCorner)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        Modifier.size(ArtSize)
+            .clip(RoundedCornerShape(ArtCorner))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         val art = media.art
         if (art != null) {
-            Image(art.asImageBitmap(), contentDescription = "Album art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                art.asImageBitmap(),
+                contentDescription = "Album art",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         } else {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(40.dp))
         }

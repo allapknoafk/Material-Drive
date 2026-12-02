@@ -138,7 +138,7 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
     } else {
         sides.add(WindowInsets(bottom = sheetHeight + margin))
     }
-    // Fitted points stay clear of the floating pieces: the top row, and the card below or beside the map.
+    // Fitted points stay clear of the top row and of the card below or beside the map.
     val insets = safe.asPaddingValues()
     val fitTop = insets.calculateTopPadding() + margin + MapPillItemSize
     val fitBottom = if (landscape) 0.dp else insets.calculateBottomPadding() + margin + sheetHeight
@@ -155,7 +155,9 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
             )
             TopScrim(Modifier.align(Alignment.TopCenter))
             Box(Modifier.fillMaxSize().windowInsetsPadding(safe).padding(margin)) {
-                val speed = @Composable { SpeedReadout(state.speed, settings.units, ReadoutTone.NORMAL, ReadoutShape.PILL) }
+                val speed = @Composable {
+                    SpeedReadout(state.speed, settings.units, ReadoutTone.NORMAL, ReadoutShape.PILL)
+                }
                 val gear = @Composable { RoundIconButton(Icons.Rounded.Settings, "Settings", actions.onOpenSettings) }
                 val sheet = @Composable { sheetModifier: Modifier ->
                     ModernSheet(
@@ -173,13 +175,19 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
                 }
                 if (landscape) {
                     Box(Modifier.align(Alignment.TopEnd)) { gear() }
-                    Column(Modifier.align(Alignment.TopStart).width(SheetWidth), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                    Column(
+                        Modifier.align(Alignment.TopStart).width(SheetWidth),
+                        verticalArrangement = Arrangement.spacedBy(Space.s),
+                    ) {
                         speed()
                         sheet(Modifier.fillMaxWidth())
                     }
                     if (!map.following) Recenter(map.onRecenter, Modifier.align(Alignment.BottomEnd))
                 } else {
-                    Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.align(Alignment.TopStart).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         speed()
                         Spacer(Modifier.weight(1f))
                         gear()
@@ -190,7 +198,9 @@ fun ModernHome(state: HomeUiState, settings: Settings, actions: HomeActions, mod
                         verticalArrangement = Arrangement.spacedBy(Space.s),
                     ) {
                         if (!map.following && !expanded) Recenter(map.onRecenter)
-                        val measure = Modifier.onSizeChanged { if (!expanded) sheetHeight = with(density) { it.height.toDp() } }
+                        val measure = Modifier.onSizeChanged {
+                            if (!expanded) sheetHeight = with(density) { it.height.toDp() }
+                        }
                         sheet(Modifier.fillMaxWidth().then(measure))
                     }
                 }
@@ -210,7 +220,11 @@ private fun ColumnScope.Collapsed(state: HomeUiState, settings: Settings, action
     if (picked == null) {
         RaisedRow(onSearch) {
             Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Where to?", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Where to?",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     } else {
         PickedRow(picked, onSearch, onClear = { actions.onQueryChange("") })
@@ -218,7 +232,9 @@ private fun ColumnScope.Collapsed(state: HomeUiState, settings: Settings, action
     // Filled chips keep their labels readable on the see-through card.
     CategoryChips(state.category, { onChip(state, actions, it) }, Modifier.fillMaxWidth(), floating = true)
     HomeDriveButton(picked, actions)
-    if (picked != null) OpenInButton(picked, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
+    if (picked != null) {
+        OpenInButton(picked, settings.mapApp, actions.onOpenInMapApp, actions.onMapApp, Modifier.fillMaxWidth())
+    }
     Text(
         homeStatsLine(state.lastTrip, state.lifetimeMeters, settings.units),
         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
@@ -255,8 +271,11 @@ private fun PickedRow(place: Place, onOpen: () -> Unit, onClear: () -> Unit) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (address.isNotEmpty()) {
                     Text(
-                        address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        address,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -282,12 +301,24 @@ internal fun MusicRow(media: MediaState, actions: DriveActions, onOpen: (() -> U
         val open = if (onOpen == null) {
             Modifier
         } else {
-            Modifier.clip(RoundedCornerShape(RowCorner)).knobFocus(RowCorner).clickable(onClick = onOpen).padding(vertical = Space.m)
+            Modifier.clip(RoundedCornerShape(RowCorner))
+                .knobFocus(RowCorner)
+                .clickable(onClick = onOpen)
+                .padding(vertical = Space.m)
         }
-        Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).then(open))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).then(open),
+        )
         when (empty) {
             MusicEmpty.GRANT_ACCESS -> DriveButton(
-                onClick = actions.onGrantMusicAccess, label = "Grant access", style = DriveButtonStyle.Tonal, height = RowHeight,
+                onClick = actions.onGrantMusicAccess,
+                label = "Grant access",
+                style = DriveButtonStyle.Tonal,
+                height = RowHeight,
             )
             MusicEmpty.PLAY_SOMETHING -> SmallRound(Icons.Rounded.PlayArrow, "Play", actions.onPlay)
             MusicEmpty.NONE -> {
@@ -341,8 +372,23 @@ private fun ColumnScope.Full(
     CategoryChips(category, { onChip(state, actions, it) }, Modifier.fillMaxWidth())
     val body = Modifier.weight(1f).fillMaxWidth()
     when {
-        place != null -> PlaceDetails(place, state.reviews, settings.units, settings.mapApp, actions, actions.onDriveInStyle, body)
-        category != null -> NearbyList(state, settings.units, actions.onFilterChange, actions.onSelectNearby, body, filtered)
+        place != null -> PlaceDetails(
+            place,
+            state.reviews,
+            settings.units,
+            settings.mapApp,
+            actions,
+            actions.onDriveInStyle,
+            body,
+        )
+        category != null -> NearbyList(
+            state,
+            settings.units,
+            actions.onFilterChange,
+            actions.onSelectNearby,
+            body,
+            filtered,
+        )
         state.results.isNotEmpty() -> Results(state.results, onPick, body)
         state.searching -> Status("Searching…")
         error != null -> Status(failureMessage(error))
@@ -387,7 +433,11 @@ private fun ModernHomeLightPreview() {
 private fun ModernHomePickedPreview() {
     val picked = Place("Big Sur Bakery, Highway 1, Big Sur, California", LatLon(36.27, -121.8))
     MaterialDriveTheme(dark = true, style = UiStyle.MODERN) {
-        ModernHome(previewState.copy(selected = picked, query = picked.name), Settings(style = UiStyle.MODERN), HomeActions.None)
+        ModernHome(
+            previewState.copy(selected = picked, query = picked.name),
+            Settings(style = UiStyle.MODERN),
+            HomeActions.None,
+        )
     }
 }
 

@@ -29,7 +29,10 @@ class HomeTextTest {
 
     @Test
     fun result_name_splits_at_the_first_comma() {
-        assertEquals("Big Sur Bakery" to "Highway 1, Big Sur, California", resultLines("Big Sur Bakery, Highway 1, Big Sur, California"))
+        assertEquals(
+            "Big Sur Bakery" to "Highway 1, Big Sur, California",
+            resultLines("Big Sur Bakery, Highway 1, Big Sur, California"),
+        )
         assertEquals("Carmel" to "", resultLines("Carmel"))
         assertEquals("Monterey" to "California", resultLines(" Monterey ,  California "))
     }

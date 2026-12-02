@@ -43,8 +43,10 @@ fun promptText(state: GuidanceState, units: UnitSystem): String? {
     return when (state.announcement) {
         Announcement.NONE -> null
         Announcement.NEAR -> next.instruction
-        Announcement.FAR ->
-            "In ${spokenDistance(state.distanceToNextM, units)}, ${next.instruction.replaceFirstChar { it.lowercase() }}"
+        Announcement.FAR -> {
+            val instruction = next.instruction.replaceFirstChar { it.lowercase() }
+            "In ${spokenDistance(state.distanceToNextM, units)}, $instruction"
+        }
     }
 }
 

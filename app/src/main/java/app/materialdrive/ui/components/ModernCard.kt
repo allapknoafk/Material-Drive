@@ -46,7 +46,8 @@ private const val SHEET_MS = 180
 
 fun glassAlpha(mode: ThemeMode): Float = if (mode == ThemeMode.AMOLED) 0.90f else 0.92f
 
-internal fun glassHairline(mode: ThemeMode): Color = Color.White.copy(alpha = if (mode == ThemeMode.LIGHT) 0.60f else 0.18f)
+internal fun glassHairline(mode: ThemeMode): Color =
+    Color.White.copy(alpha = if (mode == ThemeMode.LIGHT) 0.60f else 0.18f)
 
 @Composable
 fun ModernCard(modifier: Modifier = Modifier, glass: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
@@ -85,7 +86,8 @@ fun ModernSheet(
         AnimatedContent(
             targetState = expanded,
             transitionSpec = {
-                fadeIn(tween(SHEET_MS)) togetherWith fadeOut(tween(SHEET_MS)) using SizeTransform { _, _ -> tween(SHEET_MS) }
+                val fade = fadeIn(tween(SHEET_MS)) togetherWith fadeOut(tween(SHEET_MS))
+                fade using SizeTransform { _, _ -> tween(SHEET_MS) }
             },
             label = "sheet",
         ) { open ->
@@ -93,7 +95,11 @@ fun ModernSheet(
             if (open) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = spacing, content = full)
             } else {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = spacing, content = collapsed)
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = spacing,
+                    content = collapsed,
+                )
             }
         }
     }

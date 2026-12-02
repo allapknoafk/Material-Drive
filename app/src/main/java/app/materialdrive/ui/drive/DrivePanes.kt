@@ -45,8 +45,8 @@ import app.materialdrive.core.units.formatTripDistance
 import app.materialdrive.core.units.shortDistance
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
+import app.materialdrive.ui.components.MapButtonLane
 import app.materialdrive.ui.components.MapButtonPill
-import app.materialdrive.ui.components.MapPillItemSize
 import app.materialdrive.ui.components.RecenterButton
 import app.materialdrive.ui.components.SpeedGauge
 import app.materialdrive.ui.components.knobFocus
@@ -83,29 +83,51 @@ internal fun SplitView(frame: DriveFrame) {
         val leadModifier = Modifier.weight(lead).fillMaxHeight()
         if (frame.mapLead) {
             val corner = if (music) MapCorner else frame.paneCorner
-            MapPane(
-                frame, if (music) MapRole.MUSIC else MapRole.PREVIEW, RoundedCornerShape(topEnd = corner, bottomEnd = corner),
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start), leadModifier,
-            )
+            val role = if (music) MapRole.MUSIC else MapRole.PREVIEW
+            val shape = RoundedCornerShape(topEnd = corner, bottomEnd = corner)
+            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+            MapPane(frame, role, shape, insets, leadModifier)
         } else {
             // Nothing to float on, so the top row and banner stack above the pane.
             Column(leadModifier, verticalArrangement = Arrangement.spacedBy(frame.gap)) {
                 TopRow(frame)
-                frame.guidance?.let { TurnBanner(it, frame.units, frame.compact, Modifier.fillMaxWidth(), destinationLine(frame.ui)) }
+                frame.guidance?.let {
+                    TurnBanner(it, frame.units, frame.compact, Modifier.fillMaxWidth(), destinationLine(frame.ui))
+                }
                 DriveNotice(frame, frame.compact)
                 ProgressPane(frame, Modifier.weight(1f).fillMaxWidth())
             }
         }
         val side = if (frame.mapLead) {
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+            Modifier.windowInsetsPadding(insets)
                 .padding(top = frame.margin, end = frame.margin, bottom = frame.margin)
         } else {
             Modifier
         }
-        Column(Modifier.weight(1f - lead).fillMaxHeight().then(side), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-            if (frame.showCard) ProgressCard(frame.ui, frame.units, frame.animated, frame.compact, Modifier.fillMaxWidth())
+        Column(
+            Modifier.weight(1f - lead).fillMaxHeight().then(side),
+            verticalArrangement = Arrangement.spacedBy(frame.gap),
+        ) {
+            if (frame.showCard) {
+                ProgressCard(
+                    ui = frame.ui,
+                    units = frame.units,
+                    animated = frame.animated,
+                    compact = frame.compact,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             if (music) {
-                MusicPane(frame.ui.media, frame.sizes, frame.compact, tall = false, frame.animated, frame.actions, Modifier.weight(1f))
+                MusicPane(
+                    media = frame.ui.media,
+                    sizes = frame.sizes,
+                    compact = frame.compact,
+                    tall = false,
+                    animated = frame.animated,
+                    actions = frame.actions,
+                    modifier = Modifier.weight(1f),
+                )
             } else {
                 SpeedColumn(frame)
             }
@@ -120,29 +142,47 @@ internal fun UprightView(frame: DriveFrame) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
         val leadModifier = Modifier.weight(lead).fillMaxWidth()
         if (frame.mapLead) {
-            MapPane(
-                frame, if (music) MapRole.MUSIC else MapRole.PREVIEW, RoundedCornerShape(bottomStart = MapCorner, bottomEnd = MapCorner),
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), leadModifier,
-            )
+            val role = if (music) MapRole.MUSIC else MapRole.PREVIEW
+            val shape = RoundedCornerShape(bottomStart = MapCorner, bottomEnd = MapCorner)
+            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            MapPane(frame, role, shape, insets, leadModifier)
         } else {
             Column(leadModifier, verticalArrangement = Arrangement.spacedBy(frame.gap)) {
                 TopRow(frame)
-                frame.guidance?.let { TurnBanner(it, frame.units, compact = true, Modifier.fillMaxWidth(), destinationLine(frame.ui)) }
+                frame.guidance?.let {
+                    TurnBanner(it, frame.units, compact = true, Modifier.fillMaxWidth(), destinationLine(frame.ui))
+                }
                 DriveNotice(frame, compact = true)
                 ProgressPane(frame, Modifier.weight(1f).fillMaxWidth())
             }
         }
         val below = if (frame.mapLead) {
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+            val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+            Modifier.windowInsetsPadding(insets)
                 .padding(start = frame.margin, end = frame.margin, bottom = frame.margin)
         } else {
             Modifier
         }
         if (music) {
-            MusicPane(frame.ui.media, frame.sizes, compact = true, tall = true, frame.animated, frame.actions, Modifier.weight(1f - lead).then(below))
+            MusicPane(
+                media = frame.ui.media,
+                sizes = frame.sizes,
+                compact = true,
+                tall = true,
+                animated = frame.animated,
+                actions = frame.actions,
+                modifier = Modifier.weight(1f - lead).then(below),
+            )
         } else {
-            Column(Modifier.weight(1f - lead).fillMaxWidth().then(below), verticalArrangement = Arrangement.spacedBy(frame.gap)) {
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(frame.gap), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f - lead).fillMaxWidth().then(below),
+                verticalArrangement = Arrangement.spacedBy(frame.gap),
+            ) {
+                Row(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(frame.gap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     SpeedRing(frame, Modifier.weight(1f).fillMaxHeight(), max = 200.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.m)) {
                         TripStats(frame, Alignment.Start)
@@ -168,8 +208,15 @@ private fun MapPill(frame: DriveFrame, modifier: Modifier = Modifier) {
     val ui = frame.ui
     val actions = frame.actions
     MapButtonPill(
-        ui.headingUp, actions.onToggleHeading, ui.tilted, actions.onToggleTilt, actions.onZoomIn, actions.onZoomOut,
-        ui.following, actions.onRecenter, modifier,
+        headingUp = ui.headingUp,
+        onToggleHeading = actions.onToggleHeading,
+        tilted = ui.tilted,
+        onToggleTilt = actions.onToggleTilt,
+        onZoomIn = actions.onZoomIn,
+        onZoomOut = actions.onZoomOut,
+        following = ui.following,
+        onRecenter = actions.onRecenter,
+        modifier = modifier,
     )
 }
 
@@ -180,7 +227,11 @@ private fun MapControls(frame: DriveFrame, music: Boolean, modifier: Modifier) {
         if (!music) MapPill(frame) else if (!frame.ui.following) RecenterButton(frame.actions.onRecenter)
     }
     if (frame.upright) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier,
+            verticalArrangement = Arrangement.spacedBy(Space.s),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             DriveMapButtons(frame)
             pill()
         }
@@ -195,10 +246,11 @@ private fun MapControls(frame: DriveFrame, music: Boolean, modifier: Modifier) {
 @Composable
 private fun FloatingHeader(frame: DriveFrame, compact: Boolean, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s)) {
-        frame.guidance?.let { TurnBanner(it, frame.units, compact, Modifier.widthIn(max = TurnCardMaxWidth).fillMaxWidth(), slim = true) }
+        frame.guidance?.let {
+            TurnBanner(it, frame.units, compact, Modifier.widthIn(max = TurnCardMaxWidth).fillMaxWidth(), slim = true)
+        }
         StatusChip(frame.ui, frame.compact)
-        // The notice can reach down to the map buttons, so it leaves them a lane on the right.
-        DriveNotice(frame, frame.compact, Modifier.padding(end = MapPillItemSize + Space.s).widthIn(max = TurnCardMaxWidth))
+        DriveNotice(frame, frame.compact, Modifier.padding(end = MapButtonLane).widthIn(max = TurnCardMaxWidth))
     }
 }
 
@@ -221,9 +273,14 @@ private fun MapPane(frame: DriveFrame, role: MapRole, shape: Shape, insets: Wind
             // Composed first so the knob reaches Search and End before the rest of the screen.
             MapControls(frame, role == MapRole.MUSIC, Modifier.align(Alignment.BottomEnd))
             FloatingHeader(frame, compact = frame.compact || role == MapRole.FULL, Modifier.align(Alignment.TopStart))
-            Column(Modifier.align(Alignment.BottomStart).padding(bottom = Space.s), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+            Column(
+                Modifier.align(Alignment.BottomStart).padding(bottom = Space.s),
+                verticalArrangement = Arrangement.spacedBy(Space.s),
+            ) {
                 if (role == MapRole.FULL) SpeedChip(frame)
-                if (role == MapRole.FULL || (preview && frame.upright && frame.showCard)) ProgressChip(frame.ui, frame.units)
+                if (role == MapRole.FULL || (preview && frame.upright && frame.showCard)) {
+                    ProgressChip(frame.ui, frame.units)
+                }
             }
         }
     }
@@ -276,7 +333,12 @@ private fun ColumnScope.SpeedColumn(frame: DriveFrame) {
 @Composable
 private fun TripStats(frame: DriveFrame, alignment: Alignment.Horizontal) {
     val ui = frame.ui
-    Stat("Trip", "${formatTripDistance(ui.trip.distanceM, frame.units)} · ${formatElapsed(ui.trip.elapsedMs)}", frame.compact, alignment = alignment)
+    Stat(
+        "Trip",
+        "${formatTripDistance(ui.trip.distanceM, frame.units)} · ${formatElapsed(ui.trip.elapsedMs)}",
+        frame.compact,
+        alignment = alignment,
+    )
     Stat("Miles", formatLifetime(ui.lifetimeMeters, frame.units), frame.compact, alignment = alignment)
 }
 
@@ -303,8 +365,10 @@ private fun ProgressChip(ui: DriveUiState, units: UnitSystem, modifier: Modifier
     val g = ui.guidance ?: return
     val p = tripProgress(ui.trip.distanceM, g.remainingM) ?: return
     Surface(
-        modifier, shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Text(
             "${percentOf(p)}% · ${shortDistance(g.remainingM, units)} · ${ceil(g.remainingS / 60.0).toInt()} min",
@@ -315,7 +379,13 @@ private fun ProgressChip(ui: DriveUiState, units: UnitSystem, modifier: Modifier
 }
 
 @Composable
-private fun Stat(label: String, value: String, compact: Boolean, modifier: Modifier = Modifier, alignment: Alignment.Horizontal = Alignment.CenterHorizontally) {
+private fun Stat(
+    label: String,
+    value: String,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+) {
     Column(modifier, horizontalAlignment = alignment) {
         Text(
             label,

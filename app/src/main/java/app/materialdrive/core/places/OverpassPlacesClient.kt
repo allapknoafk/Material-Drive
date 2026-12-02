@@ -31,8 +31,9 @@ class OverpassPlacesClient(
 
     private suspend fun query(category: PlaceCategory, at: LatLon, radiusM: Int): PlacesResult {
         val url = baseUrl().toHttpUrlOrNull() ?: return PlacesResult.Failure(RouteFailure.OTHER)
+        val around = "around:$radiusM,${plainCoord(at.lat)},${plainCoord(at.lon)}"
         val ql = "[out:json][timeout:15];" +
-            "nwr[\"amenity\"=\"${category.tag}\"](around:$radiusM,${plainCoord(at.lat)},${plainCoord(at.lon)});out center tags 80;"
+            "nwr[\"amenity\"=\"${category.tag}\"]($around);out center tags 80;"
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
@@ -46,7 +47,8 @@ class OverpassPlacesClient(
                         val reply = decode(response.body?.string().orEmpty())
                             ?: return@use PlacesResult.Failure(RouteFailure.OTHER)
                         // The server answers 200 with a remark when it gives up part way.
-                        if (reply.remark?.let { isOverloaded(it) } == true) return@use PlacesResult.Failure(RouteFailure.RATE_LIMITED)
+                        val overloaded = reply.remark?.let { isOverloaded(it) } == true
+                        if (overloaded) return@use PlacesResult.Failure(RouteFailure.RATE_LIMITED)
                         PlacesResult.Ok(places(reply, category, at))
                     }
                     429, 504 -> PlacesResult.Failure(RouteFailure.RATE_LIMITED)

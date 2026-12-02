@@ -77,7 +77,11 @@ fun DriveSearchSheet(
             Box(
                 Modifier.fillMaxSize()
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClose,
+                    ),
             )
         }
         AnimatedVisibility(
@@ -137,12 +141,26 @@ private fun SheetContent(
 }
 
 @Composable
-private fun Results(state: HomeUiState, units: UnitSystem, mapApp: MapApp, actions: HomeActions, onPick: (Place) -> Unit) {
+private fun Results(
+    state: HomeUiState,
+    units: UnitSystem,
+    mapApp: MapApp,
+    actions: HomeActions,
+    onPick: (Place) -> Unit,
+) {
     val place = state.place
     val error = state.error
     val fill = Modifier.fillMaxSize()
     when {
-        place != null -> PlaceDetails(place, state.reviews, units, mapApp, actions, { onPick(Place(place.name, place.at)) }, fill)
+        place != null -> PlaceDetails(
+            place,
+            state.reviews,
+            units,
+            mapApp,
+            actions,
+            { onPick(Place(place.name, place.at)) },
+            fill,
+        )
         state.category != null -> NearbyList(state, units, actions.onFilterChange, actions.onSelectNearby, fill)
         state.results.isNotEmpty() -> LazyColumn(fill, verticalArrangement = Arrangement.spacedBy(Space.s)) {
             items(state.results) { result ->
@@ -170,6 +188,14 @@ private fun Hint(text: String) {
 @Composable
 private fun DriveSearchSheetPreview() {
     MaterialDriveTheme(dark = true) {
-        DriveSearchSheet(true, HomeUiState(), UnitSystem.MILES, MapApp.ORGANIC_MAPS, HomeActions.None, {}, {})
+        DriveSearchSheet(
+            open = true,
+            state = HomeUiState(),
+            units = UnitSystem.MILES,
+            mapApp = MapApp.ORGANIC_MAPS,
+            actions = HomeActions.None,
+            onPick = {},
+            onClose = {},
+        )
     }
 }

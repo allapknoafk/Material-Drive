@@ -27,7 +27,9 @@ object DemoDrive {
         points = points,
         maneuvers = listOf(
             Maneuver(ManeuverType.DEPART, "Head south on Cabrillo Highway", "Cabrillo Highway", 0, DEMO_HIGHWAY_M),
-            Maneuver(ManeuverType.TURN_LEFT, "Turn left onto Coast Road", "Coast Road", DEMO_TURN_POINT, DEMO_TURN_ROAD_M),
+            Maneuver(
+                ManeuverType.TURN_LEFT, "Turn left onto Coast Road", "Coast Road", DEMO_TURN_POINT, DEMO_TURN_ROAD_M,
+            ),
             Maneuver(ManeuverType.ARRIVE, "Arrive at Bixby Creek Bridge", null, points.lastIndex, 0.0),
         ),
         distanceM = DEMO_TOTAL_M,

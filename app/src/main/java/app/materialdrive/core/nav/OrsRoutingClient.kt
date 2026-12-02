@@ -11,9 +11,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
-// openrouteservice /v2/directions/driving-car/geojson. Coordinates are [lon, lat].
-// Step types: 0 left, 1 right, 2 sharp left, 3 sharp right, 4 slight left, 5 slight right, 6 straight,
-// 7 enter roundabout, 8 exit roundabout, 9 u-turn, 10 goal, 11 depart, 12 keep left, 13 keep right.
+// openrouteservice coordinates are [lon, lat].
 class OrsRoutingClient(
     private val http: OkHttpClient,
     private val keyProvider: () -> String,
@@ -26,7 +24,8 @@ class OrsRoutingClient(
         // Self-hosted servers usually need no key.
         if (key.isEmpty() && base == Servers.ROUTING) return RouteResult.Failure(RouteFailure.NO_KEY)
 
-        val body = """{"coordinates":[[${from.lon},${from.lat}],[${to.lon},${to.lat}]],"instructions":true,"units":"m"}"""
+        val coordinates = "[[${from.lon},${from.lat}],[${to.lon},${to.lat}]]"
+        val body = """{"coordinates":$coordinates,"instructions":true,"units":"m"}"""
         val request = try {
             Request.Builder()
                 .url("$base/v2/directions/driving-car/geojson")

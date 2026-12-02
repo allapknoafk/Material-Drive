@@ -144,7 +144,10 @@ fun <T> ChoiceRow(
                     if (leading == null) {
                         Text(label(option))
                     } else {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Space.s),
+                        ) {
                             leading(option)
                             Text(label(option))
                         }

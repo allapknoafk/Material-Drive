@@ -50,7 +50,11 @@ half4 main(float2 p) {
 
 // The ripple needs Android 13+ (AGSL). Older versions just fade in.
 @Composable
-fun Modifier.waveReveal(solid: () -> Boolean = { false }, maxDp: Float = RIPPLE_MAX_DP, progress: () -> Float): Modifier {
+fun Modifier.waveReveal(
+    solid: () -> Boolean = { false },
+    maxDp: Float = RIPPLE_MAX_DP,
+    progress: () -> Float,
+): Modifier {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return waveRevealAgsl(solid, maxDp, progress)
     return graphicsLayer {
         val p = progress()

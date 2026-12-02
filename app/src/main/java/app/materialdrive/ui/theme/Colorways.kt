@@ -12,7 +12,7 @@ fun schemeFor(
     amoled: Boolean = false,
     contrast: ContrastLevel = ContrastLevel.STANDARD,
     systemHue: Double? = null,
-): ColorScheme = paletteFor(colorway, dark, amoled, contrast, systemHue).scheme
+): ColorScheme = paletteFor(colorway, dark = dark, amoled = amoled, contrast = contrast, systemHue = systemHue).scheme
 
 fun ColorScheme.toAmoled(): ColorScheme = copy(
     background = Color.Black,

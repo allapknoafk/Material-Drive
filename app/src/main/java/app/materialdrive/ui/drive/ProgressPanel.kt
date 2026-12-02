@@ -41,7 +41,13 @@ import java.util.Date
 import kotlin.math.ceil
 
 @Composable
-fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: Boolean, modifier: Modifier = Modifier) {
+fun ProgressPanel(
+    ui: DriveUiState,
+    units: UnitSystem,
+    animated: Boolean,
+    full: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val guidance = ui.guidance
     val progress = tripProgress(ui.trip.distanceM, guidance?.remainingM)
     val color = progressColor(progress ?: 0f, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
@@ -52,12 +58,15 @@ fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: 
         if (guidance != null) {
             val minutes = ceil(guidance.remainingS / 60.0).toInt()
             add(StatItem("Remaining", "${shortDistance(guidance.remainingM, units)} · $minutes min"))
-            val eta = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(System.currentTimeMillis() + (guidance.remainingS * 1000).toLong()))
+            val arrival = Date(System.currentTimeMillis() + (guidance.remainingS * 1000).toLong())
+            val eta = DateFormat.getTimeInstance(DateFormat.SHORT).format(arrival)
             add(StatItem("Arriving at", eta))
         }
-        add(StatItem("Drive stats", "${formatTripDistance(ui.trip.distanceM, units)} · ${formatElapsed(ui.trip.elapsedMs)}"))
+        val trip = "${formatTripDistance(ui.trip.distanceM, units)} · ${formatElapsed(ui.trip.elapsedMs)}"
+        add(StatItem("Drive stats", trip))
         if (full) {
-            add(StatItem("Speed", if (ui.gpsLost) "–" else "${ui.speed ?: "–"} ${speedLabel(units)}", speedAlertColor(ui.alert) ?: Color.Unspecified))
+            val speed = if (ui.gpsLost) "–" else "${ui.speed ?: "–"} ${speedLabel(units)}"
+            add(StatItem("Speed", speed, speedAlertColor(ui.alert) ?: Color.Unspecified))
             add(StatItem("Drive", formatLifetime(ui.lifetimeMeters, units)))
         }
     }
@@ -76,16 +85,31 @@ fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (progress != null) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            OdometerText(percentOf(progress), animated, style = MaterialTheme.typography.displayLarge.copy(fontSize = numberSize))
+                            OdometerText(
+                                percentOf(progress),
+                                animated,
+                                style = MaterialTheme.typography.displayLarge.copy(fontSize = numberSize),
+                            )
                             Text("%", style = MaterialTheme.typography.headlineMedium, color = color)
                         }
-                        Text("of the way", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "of the way",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     } else {
                         Text(
                             formatTripDistance(ui.trip.distanceM, units),
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = numberSize * 0.6f, fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = numberSize * 0.6f,
+                                fontWeight = FontWeight.Bold,
+                            ),
                         )
-                        Text("free drive", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "free drive",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -103,7 +127,11 @@ fun ProgressPanel(ui: DriveUiState, units: UnitSystem, animated: Boolean, full: 
                 }
             }
         } else {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.l), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(Space.l),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { ringView(sideRing) }
                 Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
                     stats.forEach { ProgressStat(it, full) }
@@ -119,10 +147,15 @@ private class StatItem(val label: String, val value: String, val color: Color = 
 @Composable
 private fun ProgressStat(item: StatItem, large: Boolean, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(item.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            item.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val valueStyle = with(MaterialTheme.typography) { if (large) headlineSmall else titleLarge }
         Text(
             item.value,
-            style = (if (large) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge).copy(fontWeight = FontWeight.Bold),
+            style = valueStyle.copy(fontWeight = FontWeight.Bold),
             color = item.color,
         )
     }

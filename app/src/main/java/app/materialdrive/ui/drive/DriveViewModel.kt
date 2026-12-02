@@ -27,7 +27,6 @@ import app.materialdrive.core.trip.TripStore
 import app.materialdrive.core.trip.TripTracker
 import app.materialdrive.core.trip.autosave
 import app.materialdrive.core.units.mpsToSpeed
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,11 +113,9 @@ class DriveViewModel(
             autosaver = autosave(tripStore, { lastSnapshot }, autosaveEveryMs)
             try {
                 location.fixes().collect { onFix(it) }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: SecurityException) {
                 _ui.update { it.copy(message = DriveMessage.NO_LOCATION_PERMISSION) }
-            } catch (e: Exception) {
+            } catch (e: IllegalArgumentException) {
                 _ui.update { it.copy(message = DriveMessage.NO_GPS) }
             }
         }
@@ -171,7 +168,10 @@ class DriveViewModel(
         engine = null
         arrivedSpoken = false
         routeJob?.cancel()
-        _ui.update { it.copy(destination = place, route = null, guidance = null, message = if (it.message in ROUTE_MESSAGES) null else it.message) }
+        _ui.update {
+            val message = if (it.message in ROUTE_MESSAGES) null else it.message
+            it.copy(destination = place, route = null, guidance = null, message = message)
+        }
         val fix = lastFix
         if (fix != null) {
             routeRequested = true

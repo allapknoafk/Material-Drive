@@ -33,7 +33,10 @@ class MapHandoffTest {
 
     @Test
     fun installedPackage_returns_the_first_installed_id_in_order() {
-        assertEquals("app.comaps.google", installedPackage(MapApp.COMAPS) { it == "app.comaps.google" || it == "app.comaps" })
+        assertEquals(
+            "app.comaps.google",
+            installedPackage(MapApp.COMAPS) { it == "app.comaps.google" || it == "app.comaps" },
+        )
         assertEquals("net.osmand", installedPackage(MapApp.OSMAND) { it == "net.osmand" })
     }
 

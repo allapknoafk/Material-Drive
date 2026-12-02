@@ -22,7 +22,14 @@ data class Recipe(
     val tShift: Double, val tC: Double, val tT: Double,
 )
 
-data class AmoledCards(val tintChroma: Double, val low: Double, val card: Double, val high: Double, val highest: Double, val bright: Double)
+data class AmoledCards(
+    val tintChroma: Double,
+    val low: Double,
+    val card: Double,
+    val high: Double,
+    val highest: Double,
+    val bright: Double,
+)
 
 data class Semantic(
     val danger: Color, val onDanger: Color, val dangerContainer: Color, val onDangerContainer: Color,
@@ -87,7 +94,11 @@ private fun luminance(c: Color): Double {
 internal fun mix(a: Color, b: Color, t: Double): Color {
     val p = channels(a)
     val q = channels(b)
-    return rgb((p[0] + (q[0] - p[0]) * t).roundToInt(), (p[1] + (q[1] - p[1]) * t).roundToInt(), (p[2] + (q[2] - p[2]) * t).roundToInt())
+    return rgb(
+        (p[0] + (q[0] - p[0]) * t).roundToInt(),
+        (p[1] + (q[1] - p[1]) * t).roundToInt(),
+        (p[2] + (q[2] - p[2]) * t).roundToInt(),
+    )
 }
 
 private fun wrap(h: Double) = ((h % 360) + 360) % 360
@@ -127,7 +138,8 @@ private fun ContrastLevel.target(): Target? = when (this) {
 
 private val PAIRS = listOf(
     Triple("onPrimary", "primary", true), Triple("onPrimaryContainer", "primaryContainer", true),
-    Triple("onSecondaryContainer", "secondaryContainer", true), Triple("onTertiaryContainer", "tertiaryContainer", true),
+    Triple("onSecondaryContainer", "secondaryContainer", true),
+    Triple("onTertiaryContainer", "tertiaryContainer", true),
     Triple("onDanger", "danger", true), Triple("onDangerContainer", "dangerContainer", true),
     Triple("onWarning", "warning", true), Triple("onWarningContainer", "warningContainer", true),
     Triple("onCalm", "calm", true),
@@ -143,8 +155,10 @@ private fun applyContrast(scheme: ColorScheme, sem: Semantic, level: ContrastLev
         "tertiaryContainer" to scheme.tertiaryContainer, "onTertiaryContainer" to scheme.onTertiaryContainer,
         "surface" to scheme.surface, "onSurface" to scheme.onSurface, "onSurfaceVariant" to scheme.onSurfaceVariant,
         "outline" to scheme.outline, "outlineVariant" to scheme.outlineVariant,
-        "danger" to sem.danger, "onDanger" to sem.onDanger, "dangerContainer" to sem.dangerContainer, "onDangerContainer" to sem.onDangerContainer,
-        "warning" to sem.warning, "onWarning" to sem.onWarning, "warningContainer" to sem.warningContainer, "onWarningContainer" to sem.onWarningContainer,
+        "danger" to sem.danger, "onDanger" to sem.onDanger,
+        "dangerContainer" to sem.dangerContainer, "onDangerContainer" to sem.onDangerContainer,
+        "warning" to sem.warning, "onWarning" to sem.onWarning,
+        "warningContainer" to sem.warningContainer, "onWarningContainer" to sem.onWarningContainer,
         "calm" to sem.calm, "onCalm" to sem.onCalm,
     )
     for ((f, b, moveBg) in PAIRS) {
@@ -157,14 +171,16 @@ private fun applyContrast(scheme: ColorScheme, sem: Semantic, level: ContrastLev
     val s = scheme.copy(
         primary = m.getValue("primary"), onPrimary = m.getValue("onPrimary"),
         primaryContainer = m.getValue("primaryContainer"), onPrimaryContainer = m.getValue("onPrimaryContainer"),
-        secondaryContainer = m.getValue("secondaryContainer"), onSecondaryContainer = m.getValue("onSecondaryContainer"),
+        secondaryContainer = m.getValue("secondaryContainer"),
+        onSecondaryContainer = m.getValue("onSecondaryContainer"),
         tertiaryContainer = m.getValue("tertiaryContainer"), onTertiaryContainer = m.getValue("onTertiaryContainer"),
         onSurface = m.getValue("onSurface"), onSurfaceVariant = m.getValue("onSurfaceVariant"),
         outline = m.getValue("outline"), outlineVariant = m.getValue("outlineVariant"),
     )
     val c = Semantic(
         m.getValue("danger"), m.getValue("onDanger"), m.getValue("dangerContainer"), m.getValue("onDangerContainer"),
-        m.getValue("warning"), m.getValue("onWarning"), m.getValue("warningContainer"), m.getValue("onWarningContainer"),
+        m.getValue("warning"), m.getValue("onWarning"),
+        m.getValue("warningContainer"), m.getValue("onWarningContainer"),
         m.getValue("calm"), m.getValue("onCalm"),
     )
     return s to c
@@ -178,7 +194,8 @@ internal fun semanticFor(primary: Color, dark: Boolean): Semantic {
         Semantic(
             hz(hct(d, 110.0, 66.0)), hz(hct(d, 80.0, 12.0)), hz(hct(d, 90.0, 30.0)), hz(hct(d, 40.0, 92.0)),
             hz(hct(w, 100.0, 78.0)), hz(hct(w, 80.0, 12.0)), hz(hct(w, 80.0, 28.0)), hz(hct(w, 40.0, 92.0)),
-            hct(DriveDesign.CALM_HUE, 34.0, 91.0), hct(DriveDesign.CALM_HUE, 40.0, 13.0), // not harmonized, so it stays yellow
+            // Calm is not harmonized, so it stays yellow.
+            hct(DriveDesign.CALM_HUE, 34.0, 91.0), hct(DriveDesign.CALM_HUE, 40.0, 13.0),
         )
     } else {
         Semantic(
@@ -237,7 +254,11 @@ fun paletteFor(
     val recipe = DriveDesign.recipeFor(colorway, systemHue)
     val scheme = when {
         recipe != null && dark -> darkScheme(recipe, amoled)
-        recipe != null -> dynamicColorScheme(seedColor = baseSeed(recipe.hue), isDark = false, style = PaletteStyle.Vibrant)
+        recipe != null -> dynamicColorScheme(
+            seedColor = baseSeed(recipe.hue),
+            isDark = false,
+            style = PaletteStyle.Vibrant,
+        )
         dark -> MonoDarkScheme.let { if (amoled) it.toAmoled() else it }
         else -> MonoLightScheme
     }

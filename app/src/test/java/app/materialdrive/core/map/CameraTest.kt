@@ -26,15 +26,24 @@ class CameraTest {
 
     @Test fun aCardBelowLiftsTheCarIntoTheClearArea() {
         // Look-ahead is taken from the visible part above the card.
-        assertEquals(FollowPadding(0, 210, 0, 192), followPadding(892, 892, lookAhead = true, startPx = 0, bottomPx = 192))
+        assertEquals(
+            FollowPadding(0, 210, 0, 192),
+            followPadding(892, 892, lookAhead = true, startPx = 0, bottomPx = 192),
+        )
     }
 
     @Test fun aColumnOnTheLeftShiftsTheCarRight() {
-        assertEquals(FollowPadding(452, 123, 0, 0), followPadding(892, 411, lookAhead = true, startPx = 452, bottomPx = 0))
+        assertEquals(
+            FollowPadding(452, 123, 0, 0),
+            followPadding(892, 411, lookAhead = true, startPx = 452, bottomPx = 0),
+        )
     }
 
     @Test fun cardsNeverTakeMoreThanTwoThirdsOfTheMap() {
-        assertEquals(FollowPadding(594, 0, 0, 274), followPadding(892, 411, lookAhead = false, startPx = 900, bottomPx = 600))
+        assertEquals(
+            FollowPadding(594, 0, 0, 274),
+            followPadding(892, 411, lookAhead = false, startPx = 900, bottomPx = 600),
+        )
         assertEquals(FollowPadding(0, 0, 0, 0), followPadding(0, 0, lookAhead = true, startPx = 40, bottomPx = 40))
     }
 

@@ -19,7 +19,6 @@ import app.materialdrive.core.settings.Settings
 import app.materialdrive.core.settings.SettingsStore
 import app.materialdrive.core.trip.TripStore
 import app.materialdrive.core.units.mpsToSpeed
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,7 +80,9 @@ class HomeViewModel(
                         error = if (result.places.isEmpty()) RouteFailure.NO_ROUTE else null,
                     )
                 }
-                is SearchResult.Failure -> _ui.update { it.copy(searching = false, results = emptyList(), error = result.reason) }
+                is SearchResult.Failure -> _ui.update {
+                    it.copy(searching = false, results = emptyList(), error = result.reason)
+                }
             }
         }
     }
@@ -168,7 +169,7 @@ class HomeViewModel(
         previewJob = viewModelScope.launch {
             val lifetime = tripStore.lifetimeMeters.first()
             val last = tripStore.lastTrip.first()
-            val start = withContext(io) { runCatching { location.lastKnown() }.getOrNull() } ?: tripStore.lastPosition.first()
+            val start = withContext(io) { lastKnownOrNull() } ?: tripStore.lastPosition.first()
             _ui.update { it.copy(lifetimeMeters = lifetime, lastTrip = last, position = start ?: it.position) }
             if (_ui.value.nearbyNeedsLocation) loadNearby()
             try {
@@ -178,11 +179,18 @@ class HomeViewModel(
                     }
                     if (_ui.value.nearbyNeedsLocation) loadNearby()
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            } catch (e: SecurityException) {
+                // Home works without a fix; the drive screen is where a missing permission is shown.
+            } catch (e: IllegalArgumentException) {
+                // No GPS provider on this device.
             }
         }
+    }
+
+    private fun lastKnownOrNull(): LatLon? = try {
+        location.lastKnown()
+    } catch (e: SecurityException) {
+        null
     }
 
     fun stopPreview() {

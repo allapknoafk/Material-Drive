@@ -26,7 +26,12 @@ class HomeUiStateTest {
 
     @Test
     fun an_open_list_shows_its_places_and_the_chosen_one_is_selected() {
-        val state = HomeUiState(category = PlaceCategory.CAFE, nearby = listOf(cafe), place = cafe, selected = Place(cafe.name, cafe.at))
+        val state = HomeUiState(
+            category = PlaceCategory.CAFE,
+            nearby = listOf(cafe),
+            place = cafe,
+            selected = Place(cafe.name, cafe.at),
+        )
         assertEquals(listOf(MapPin(cafe.id, cafe.at)), homePins(state, listOf(cafe)))
         assertEquals(cafe.id, homeSelectedPin(state))
     }
@@ -40,7 +45,10 @@ class HomeUiStateTest {
     @Test
     fun back_steps_out_one_level_at_a_time() {
         val list = HomeUiState(category = PlaceCategory.CAFE, nearby = listOf(cafe))
-        assertEquals(BackStep.CLEAR_PLACE, backStep(list.copy(place = cafe, selected = Place(cafe.name, cafe.at)), sheetOpen = false))
+        assertEquals(
+            BackStep.CLEAR_PLACE,
+            backStep(list.copy(place = cafe, selected = Place(cafe.name, cafe.at)), sheetOpen = false),
+        )
         assertEquals(BackStep.CLOSE_LIST, backStep(list.copy(selected = picked), sheetOpen = false))
         assertEquals(BackStep.COLLAPSE, backStep(HomeUiState(selected = picked), sheetOpen = true))
         assertEquals(BackStep.CLEAR_PICK, backStep(HomeUiState(selected = picked), sheetOpen = false))

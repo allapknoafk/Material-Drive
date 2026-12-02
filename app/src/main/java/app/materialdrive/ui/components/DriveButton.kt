@@ -97,9 +97,19 @@ fun DriveButton(
     val padding = if (label == null) PaddingValues(0.dp) else PaddingValues(horizontal = 24.dp)
     val iconSize = if (height >= 80.dp) 40.dp else 24.dp
     val content: @Composable RowScope.() -> Unit = {
-        if (icon != null) Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
+        if (icon != null) {
+            Icon(icon, contentDescription = contentDescription ?: label, modifier = Modifier.size(iconSize))
+        }
         if (icon != null && label != null) Spacer(Modifier.width(8.dp))
-        if (label != null) Text(label, color = LocalContentColor.current, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (label != null) {
+            Text(
+                label,
+                color = LocalContentColor.current,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
     ButtonFor(style, onClick, sized, enabled, shape, padding, interaction, content)
 }
@@ -145,7 +155,12 @@ private fun DriveButtonPreview() {
     MaterialDriveTheme(dark = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             DriveButton(onClick = {}, label = "Drive", icon = Icons.Rounded.Fullscreen)
-            DriveButton(onClick = {}, label = "drive in style", icon = Icons.Rounded.Add, style = DriveButtonStyle.Tonal)
+            DriveButton(
+                onClick = {},
+                label = "drive in style",
+                icon = Icons.Rounded.Add,
+                style = DriveButtonStyle.Tonal,
+            )
             DriveButton(onClick = {}, label = "Compact", style = DriveButtonStyle.Outlined, height = 48.dp)
         }
     }

@@ -29,7 +29,13 @@ import app.materialdrive.ui.theme.Space
 import kotlin.math.ceil
 
 @Composable
-fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact: Boolean, modifier: Modifier = Modifier) {
+fun ProgressCard(
+    ui: DriveUiState,
+    units: UnitSystem,
+    animated: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val g = ui.guidance ?: return
     val progress = tripProgress(ui.trip.distanceM, g.remainingM) ?: return
     val color = progressColor(progress, MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
@@ -56,7 +62,7 @@ fun ProgressCard(ui: DriveUiState, units: UnitSystem, animated: Boolean, compact
                 OdometerText(
                     value = percentOf(progress),
                     animated = animated,
-                    style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall,
+                    style = with(MaterialTheme.typography) { if (compact) headlineMedium else displaySmall },
                     color = color,
                 )
                 Text(

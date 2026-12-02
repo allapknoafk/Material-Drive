@@ -65,7 +65,11 @@ fun SpeedReadout(
                 }
             }
         }
-        ReadoutShape.PILL -> Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
+        ReadoutShape.PILL -> Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = modifier,
+        ) {
             Text(
                 "$number ${speedLabel(units)}",
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),

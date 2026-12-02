@@ -58,7 +58,11 @@ fun MediaControls(
     actions: DriveActions,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(sizes.spacing), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(sizes.spacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         DriveButton(
             onClick = actions.onPrevious, icon = Icons.Rounded.SkipPrevious, contentDescription = "Previous",
             style = DriveButtonStyle.Tonal, height = sizes.height, width = sizes.side, enabled = media.hasAccess,
@@ -86,7 +90,11 @@ fun NowPlayingCard(media: MediaState, onOpen: () -> Unit, modifier: Modifier = M
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        Row(Modifier.padding(Space.l), horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(Space.l),
+            horizontalArrangement = Arrangement.spacedBy(Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, modifier = Modifier.size(28.dp))
             TrackText(media, Modifier.weight(1f))
         }
@@ -202,7 +210,12 @@ private fun MusicEmptyCard(empty: MusicEmpty, actions: DriveActions) {
                 )
             }
             if (empty == MusicEmpty.GRANT_ACCESS) {
-                DriveButton(onClick = actions.onGrantMusicAccess, label = "Grant access", style = DriveButtonStyle.Tonal, height = 48.dp)
+                DriveButton(
+                    onClick = actions.onGrantMusicAccess,
+                    label = "Grant access",
+                    style = DriveButtonStyle.Tonal,
+                    height = 48.dp,
+                )
             } else {
                 DriveButton(
                     onClick = actions.onPlay, icon = Icons.Rounded.PlayArrow, contentDescription = "Play",
@@ -215,10 +228,11 @@ private fun MusicEmptyCard(empty: MusicEmpty, actions: DriveActions) {
 
 @Composable
 private fun Titles(media: MediaState, compact: Boolean, modifier: Modifier = Modifier) {
+    val titleStyle = MaterialTheme.typography.headlineMedium
     Column(modifier) {
         Text(
             media.title ?: "Nothing playing",
-            style = if (compact) MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp) else MaterialTheme.typography.headlineMedium,
+            style = if (compact) titleStyle.copy(fontSize = 21.sp) else titleStyle,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(
@@ -232,9 +246,10 @@ private fun Titles(media: MediaState, compact: Boolean, modifier: Modifier = Mod
 
 @Composable
 private fun Progress(media: MediaState, animated: Boolean, compact: Boolean) {
+    val played = if (media.durationMs > 0) (media.positionMs.toFloat() / media.durationMs).coerceIn(0f, 1f) else 0f
     Column {
         WavyProgressBar(
-            progress = if (media.durationMs > 0) (media.positionMs.toFloat() / media.durationMs).coerceIn(0f, 1f) else 0f,
+            progress = played,
             animated = animated,
             color = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.fillMaxWidth().height(if (compact) 16.dp else 20.dp),

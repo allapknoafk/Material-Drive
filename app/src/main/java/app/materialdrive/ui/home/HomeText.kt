@@ -12,7 +12,7 @@ fun homeStatsLine(lastTrip: TripSnapshot?, lifetimeM: Double, units: UnitSystem)
     return "Last trip ${formatTripDistance(lastTrip.distanceM, units)} · ${formatElapsed(lastTrip.elapsedMs)} · $total"
 }
 
-// Search results arrive as one comma-separated name; the first part reads as the name, the rest as the address.
+// Search results are one comma-separated name: the first part is the name, the rest the address.
 fun resultLines(name: String): Pair<String, String> {
     val cut = name.indexOf(',')
     if (cut < 0) return name.trim() to ""

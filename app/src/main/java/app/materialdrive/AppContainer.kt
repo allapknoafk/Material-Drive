@@ -53,9 +53,21 @@ class AppContainer(context: Context) {
 
     val settings: SettingsStore = DataStoreSettingsStore(app.driveDataStore)
     val tripStore: TripStore = DataStoreTripStore(app.driveDataStore)
-    val geocoder: Geocoder = NominatimGeocoder(http, userAgent = "MaterialDrive/${versionName()}", baseUrl = { searchServer })
-    val places: PlacesClient = OverpassPlacesClient(http, userAgent = "MaterialDrive/${versionName()}", baseUrl = { placesServer })
-    val reviews: ReviewsClient = MangroveReviewsClient(http, userAgent = "MaterialDrive/${versionName()}", baseUrl = { reviewsServer })
+    val geocoder: Geocoder = NominatimGeocoder(
+        http,
+        userAgent = "MaterialDrive/${versionName()}",
+        baseUrl = { searchServer },
+    )
+    val places: PlacesClient = OverpassPlacesClient(
+        http,
+        userAgent = "MaterialDrive/${versionName()}",
+        baseUrl = { placesServer },
+    )
+    val reviews: ReviewsClient = MangroveReviewsClient(
+        http,
+        userAgent = "MaterialDrive/${versionName()}",
+        baseUrl = { reviewsServer },
+    )
     val routing: RoutingClient = OrsRoutingClient(http, keyProvider = { orsKey }, baseUrl = { routingServer })
     val location: LocationSource = SharedLocationSource(PlatformLocationSource(app), scope)
     val driveLocation: LocationSource = SwitchingLocationSource(location, DemoLocationSource(), isDemo = { demo })
@@ -79,7 +91,7 @@ class AppContainer(context: Context) {
     }
 
     private fun versionName(): String =
-        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "0"
+        app.packageManager.getPackageInfo(app.packageName, 0).versionName ?: "0"
 }
 
 class MaterialDriveApp : Application() {

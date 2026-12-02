@@ -59,10 +59,22 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
         ) {
             if (lost) {
                 Icon(Icons.Rounded.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("GPS lost", style = MaterialTheme.typography.labelLarge, color = warning.onCalm, maxLines = 1, softWrap = false)
+                Text(
+                    "GPS lost",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warning.onCalm,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             } else {
                 WavySpinner(20.dp, warning.onCalm, animated)
-                Text("looking for GPS", style = MaterialTheme.typography.labelLarge, color = warning.onCalm, maxLines = 1, softWrap = false)
+                Text(
+                    "looking for GPS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = warning.onCalm,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 PulsingDots(warning.onCalm, animated)
             }
         }
@@ -72,8 +84,18 @@ fun GpsPill(lost: Boolean, modifier: Modifier = Modifier) {
 @Composable
 private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "spinner")
-    val turn by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "turn")
-    val drift by transition.animateFloat(0f, TWO_PI_SPIN, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "drift")
+    val turn by transition.animateFloat(
+        0f,
+        360f,
+        infiniteRepeatable(tween(2000, easing = LinearEasing)),
+        label = "turn",
+    )
+    val drift by transition.animateFloat(
+        0f,
+        TWO_PI_SPIN,
+        infiniteRepeatable(tween(1600, easing = LinearEasing)),
+        label = "drift",
+    )
     Canvas(Modifier.size(size)) {
         val stroke = 2.4.dp.toPx()
         val amp = 1.3.dp.toPx()
@@ -98,7 +120,12 @@ private fun WavySpinner(size: Dp, color: Color, animated: Boolean) {
 @Composable
 private fun PulsingDots(color: Color, animated: Boolean) {
     val transition = rememberInfiniteTransition(label = "dots")
-    val t by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Restart), label = "dots-t")
+    val t by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(2100, easing = LinearEasing), RepeatMode.Restart),
+        label = "dots-t",
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { i ->
             val x = ((t - i / 3f) % 1f + 1f) % 1f

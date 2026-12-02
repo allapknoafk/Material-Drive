@@ -73,7 +73,17 @@ class SettingsStoreTest {
     fun update_persists_across_instances() = runTest {
         val scopeA = CoroutineScope(Job())
         store(scopeA, "persist.preferences_pb").update {
-            it.copy(orsKey = "abc123", units = UnitSystem.KM, voice = false, mapApp = MapApp.ORGANIC_MAPS, dark = false, animated = false, colorway = Colorway.SUNSET, amoled = true, haptics = false)
+            it.copy(
+                orsKey = "abc123",
+                units = UnitSystem.KM,
+                voice = false,
+                mapApp = MapApp.ORGANIC_MAPS,
+                dark = false,
+                animated = false,
+                colorway = Colorway.SUNSET,
+                amoled = true,
+                haptics = false,
+            )
         }
         scopeA.coroutineContext[Job]!!.cancel()
 
@@ -104,7 +114,12 @@ class SettingsStoreTest {
     fun server_addresses_are_saved_trimmed() = runTest {
         val scopeA = CoroutineScope(Job())
         store(scopeA, "servers.preferences_pb").update {
-            it.copy(routingServer = " https://ors.example.org ", searchServer = "https://geo.example.org\n", mapStyleLight = "https://t.example.org/s.json", mapStyleDark = "")
+            it.copy(
+                routingServer = " https://ors.example.org ",
+                searchServer = "https://geo.example.org\n",
+                mapStyleLight = "https://t.example.org/s.json",
+                mapStyleDark = "",
+            )
         }
         scopeA.coroutineContext[Job]!!.cancelAndJoin()
 
@@ -142,7 +157,10 @@ class SettingsStoreTest {
     @Test
     fun unknown_stored_style_and_marker_fall_back() = runTest {
         val scopeA = CoroutineScope(Job())
-        val raw = PreferenceDataStoreFactory.create(scope = scopeA, produceFile = { File(tmp.root, "bad.preferences_pb") })
+        val raw = PreferenceDataStoreFactory.create(
+            scope = scopeA,
+            produceFile = { File(tmp.root, "bad.preferences_pb") },
+        )
         raw.edit {
             it[stringPreferencesKey("ui_style")] = "RETRO"
             it[stringPreferencesKey("marker")] = "BOAT"
