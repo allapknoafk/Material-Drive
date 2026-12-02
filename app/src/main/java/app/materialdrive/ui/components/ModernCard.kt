@@ -1,4 +1,4 @@
-package app.materialdrive.ui.modern
+package app.materialdrive.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -37,9 +37,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.settings.ThemeMode
-import app.materialdrive.ui.components.LocalHaptics
-import app.materialdrive.ui.components.MapPillItemSize
-import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.theme.LocalThemeMode
 import app.materialdrive.ui.theme.Space
 

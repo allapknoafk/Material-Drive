@@ -73,3 +73,5 @@ class PlatformLocationSource(private val context: Context) : LocationSource {
         timeMs = time,
     )
 }
+
+fun newestFix(fixes: List<LocationFix?>): LocationFix? = fixes.filterNotNull().maxByOrNull { it.timeMs }

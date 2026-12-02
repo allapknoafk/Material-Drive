@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class LastKnownTest {
+class PlatformLocationSourceTest {
     private fun fix(t: Long) = TestRoute.fixAt(0.0, t)
 
     @Test

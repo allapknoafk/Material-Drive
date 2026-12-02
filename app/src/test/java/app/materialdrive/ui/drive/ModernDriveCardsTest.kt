@@ -1,7 +1,8 @@
-package app.materialdrive.ui.modern
+package app.materialdrive.ui.drive
 
 import androidx.compose.ui.graphics.Color
 import app.materialdrive.core.settings.ThemeMode
+import app.materialdrive.ui.components.glassAlpha
 import app.materialdrive.ui.theme.ModernFilledContainer
 import app.materialdrive.ui.theme.contrastRatio
 import app.materialdrive.ui.theme.modernPalette

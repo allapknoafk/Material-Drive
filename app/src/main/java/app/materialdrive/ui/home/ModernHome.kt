@@ -1,4 +1,4 @@
-package app.materialdrive.ui.modern
+package app.materialdrive.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -67,25 +67,16 @@ import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
 import app.materialdrive.ui.components.MapPillItemSize
+import app.materialdrive.ui.components.ModernSheet
 import app.materialdrive.ui.components.ReadoutShape
 import app.materialdrive.ui.components.ReadoutTone
+import app.materialdrive.ui.components.RoundIconButton
 import app.materialdrive.ui.components.SpeedReadout
 import app.materialdrive.ui.components.knobFocus
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.MusicEmpty
 import app.materialdrive.ui.drive.TopScrim
 import app.materialdrive.ui.drive.musicEmpty
-import app.materialdrive.ui.home.HomeActions
-import app.materialdrive.ui.home.HomeUiState
-import app.materialdrive.ui.home.backStep
-import app.materialdrive.ui.home.filtered
-import app.materialdrive.ui.home.homePins
-import app.materialdrive.ui.home.homeSelectedPin
-import app.materialdrive.ui.home.homeStatsLine
-import app.materialdrive.ui.home.onChip
-import app.materialdrive.ui.home.rememberMapControl
-import app.materialdrive.ui.home.resultLines
-import app.materialdrive.ui.home.runBackStep
 import app.materialdrive.ui.places.CategoryChips
 import app.materialdrive.ui.places.HomeDriveButton
 import app.materialdrive.ui.places.NearbyList

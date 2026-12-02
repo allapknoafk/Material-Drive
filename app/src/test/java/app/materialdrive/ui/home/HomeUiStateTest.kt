@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class HomeRulesTest {
+class HomeUiStateTest {
     private val cafe = NearbyPlace(
         id = "node/1", name = "Café Rouge", at = LatLon(36.6, -121.9), category = PlaceCategory.CAFE,
         cuisine = null, openingHours = null, phone = null, website = null, address = null,

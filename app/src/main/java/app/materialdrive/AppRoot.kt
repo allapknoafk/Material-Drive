@@ -49,19 +49,19 @@ import app.materialdrive.ui.components.Haptics
 import app.materialdrive.ui.components.LocalAnimated
 import app.materialdrive.ui.components.LocalHaptics
 import app.materialdrive.ui.components.ScreenTransition
-import app.materialdrive.ui.components.navDelayMs
 import app.materialdrive.ui.drive.DriveActions
 import app.materialdrive.ui.drive.DriveScreen
 import app.materialdrive.ui.drive.DriveViewModel
+import app.materialdrive.ui.drive.ModernDrive
 import app.materialdrive.ui.home.HomeActions
 import app.materialdrive.ui.home.HomeScreen
 import app.materialdrive.ui.home.HomeUiState
 import app.materialdrive.ui.home.HomeViewModel
-import app.materialdrive.ui.modern.ModernDrive
-import app.materialdrive.ui.modern.ModernHome
+import app.materialdrive.ui.home.ModernHome
 import app.materialdrive.ui.places.DriveSearchSheet
 import app.materialdrive.ui.settings.SettingsScreen
 import app.materialdrive.ui.theme.MaterialDriveTheme
+import app.materialdrive.ui.theme.navDelayMs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

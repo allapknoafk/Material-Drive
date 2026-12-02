@@ -1,4 +1,4 @@
-package app.materialdrive.ui.modern
+package app.materialdrive.ui.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ModernPartsTest {
+class ModernCardTest {
     @Test
     fun glass_is_a_little_clearer_on_amoled() {
         assertEquals(0.92f, glassAlpha(ThemeMode.LIGHT))

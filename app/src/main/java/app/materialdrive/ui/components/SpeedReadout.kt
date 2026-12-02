@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.materialdrive.core.units.UnitSystem
 import app.materialdrive.core.units.speedLabel
+import app.materialdrive.ui.drive.DriveAlert
 import app.materialdrive.ui.theme.LocalSemantic
 
 enum class ReadoutShape { CIRCLE, PILL }
@@ -73,4 +74,12 @@ fun SpeedReadout(
             )
         }
     }
+}
+
+enum class ReadoutTone { NORMAL, WARNING, DANGER }
+
+fun readoutTone(alert: DriveAlert): ReadoutTone = when (alert) {
+    DriveAlert.OVER_SPEED -> ReadoutTone.WARNING
+    DriveAlert.DANGER_SPEED -> ReadoutTone.DANGER
+    DriveAlert.NONE, DriveAlert.GPS_LOST -> ReadoutTone.NORMAL
 }

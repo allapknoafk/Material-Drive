@@ -65,13 +65,13 @@ import app.materialdrive.core.units.speedLabel
 import app.materialdrive.ui.components.DriveButton
 import app.materialdrive.ui.components.DriveButtonStyle
 import app.materialdrive.ui.components.LocalAnimated
-import app.materialdrive.ui.components.expressiveMotion
 import app.materialdrive.ui.components.jitter
 import app.materialdrive.ui.theme.DriveMotion
 import app.materialdrive.ui.theme.LocalSemantic
 import app.materialdrive.ui.theme.LocalUiStyle
 import app.materialdrive.ui.theme.MaterialDriveTheme
 import app.materialdrive.ui.theme.Space
+import app.materialdrive.ui.theme.expressiveMotion
 import app.materialdrive.ui.theme.screenMargin
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter

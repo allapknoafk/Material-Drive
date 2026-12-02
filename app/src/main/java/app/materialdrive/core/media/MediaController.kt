@@ -18,8 +18,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 interface MediaController {
@@ -145,4 +148,22 @@ class SessionMediaController(context: Context) : MediaController {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
+}
+
+class SwitchingMediaController(
+    private val real: MediaController,
+    private val demo: MediaController,
+    private val isDemo: StateFlow<Boolean>,
+    scope: CoroutineScope,
+) : MediaController {
+    override val state: StateFlow<MediaState> =
+        combine(real.state, demo.state, isDemo) { r, d, demoOn -> if (demoOn) d else r }
+            .stateIn(scope, SharingStarted.Eagerly, if (isDemo.value) demo.state.value else real.state.value)
+
+    private fun target() = if (isDemo.value) demo else real
+
+    override fun play() = target().play()
+    override fun pause() = target().pause()
+    override fun next() = target().next()
+    override fun previous() = target().previous()
 }
